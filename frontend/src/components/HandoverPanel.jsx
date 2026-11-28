@@ -1,13 +1,31 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api";
+import LiveMap from "./LiveMap";
 import Timeline from "./Timeline";
 
-export default function HandoverPanel({ claim, status, track }) {
+export default function HandoverPanel({ claim, status, track, pickup }) {
   const [code, setCode] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [initial, setInitial] = useState(null);
+
   const ngoName = claim.ngo.org_name || claim.ngo.name;
   const canGenerate = ["claimed", "in_transit"].includes(status);
+  const hasPickup = pickup?.latitude != null && pickup?.longitude != null;
+
+  useEffect(() => {
+    if (status === "in_transit") {
+      api(`/claims/${claim.id}/track`)
+        .then(setInitial)
+        .catch(() => {});
+    }
+  }, [claim.id, status]);
+
+  const latest = track || initial;
+  const driver =
+    latest?.ngo_latitude != null
+      ? { latitude: latest.ngo_latitude, longitude: latest.ngo_longitude }
+      : null;
 
   async function generate() {
     setBusy(true);
@@ -30,10 +48,21 @@ export default function HandoverPanel({ claim, status, track }) {
         <Timeline status={status} />
       </div>
 
+      {status === "in_transit" && hasPickup && (
+        <div className="mt-3">
+          <LiveMap pickup={pickup} driver={driver} />
+        </div>
+      )}
+      {status === "in_transit" && !hasPickup && (
+        <p className="mt-3 text-xs text-muted">
+          This listing has no map location. Use the location button when posting food to enable live tracking.
+        </p>
+      )}
+
       {status === "in_transit" && (
         <p className="mt-3 font-mono text-[13px]">
-          {track?.distance_km != null
-            ? `${track.distance_km} km away · about ${track.eta_minutes} min`
+          {latest?.distance_km != null
+            ? `${latest.distance_km} km away · about ${latest.eta_minutes} min`
             : "Waiting for the NGO location…"}
         </p>
       )}

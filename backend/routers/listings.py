@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-
+from realtime import queue_event
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -37,10 +37,17 @@ def create_listing(
         longitude=data.longitude,
         prepared_at=data.prepared_at,
         safe_until=safe_until,
+        image_url=data.image_url,
     )
     db.add(listing)
     db.flush()
     db.add(StatusEvent(entity_type="listing", entity_id=listing.id, status="available", actor_id=donor.id))
+    queue_event(
+        db,
+        {"type": "listing_status", "listing_id": listing.id, "title": listing.title, "status": "available", "note": None},
+        user_ids={donor.id},
+        roles={"admin", "ngo"},
+    )
     db.commit()
     db.refresh(listing)
     return listing
@@ -90,6 +97,12 @@ def cancel_listing(
 
     listing.status = "cancelled"
     db.add(StatusEvent(entity_type="listing", entity_id=listing.id, status="cancelled", actor_id=donor.id, note=reason))
+    queue_event(
+        db,
+        {"type": "listing_status", "listing_id": listing.id, "title": listing.title, "status": "cancelled", "note": reason},
+        user_ids={donor.id},
+        roles={"admin", "ngo"},
+    )
     db.commit()
     db.refresh(listing)
     return listing

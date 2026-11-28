@@ -1,0 +1,10 @@
+{
+  "appId": "com.plate2plate.app",
+  "appName": "Plate2Plate",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  }
+}

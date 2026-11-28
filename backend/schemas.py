@@ -25,6 +25,13 @@ class UserOut(BaseModel):
 
     model_config = {"from_attributes": True}
 
+class PartyPublic(BaseModel):
+    id: int
+    name: str
+    org_name: str | None
+
+    model_config = {"from_attributes": True}
+
 
 class Token(BaseModel):
     access_token: str
@@ -40,11 +47,13 @@ class ListingCreate(BaseModel):
     longitude: float | None = None
     prepared_at: datetime | None = None
     safe_until: datetime
+    image_url: str | None = None
 
 
 class ListingOut(BaseModel):
     id: int
     donor_id: int
+    donor: PartyPublic
     title: str
     food_type: str
     description: str | None
@@ -54,6 +63,7 @@ class ListingOut(BaseModel):
     longitude: float | None
     safe_until: datetime
     status: str
+    image_url: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -63,6 +73,8 @@ class ClaimOut(BaseModel):
     id: int
     listing_id: int
     ngo_id: int
+    listing: ListingOut
+    ngo: PartyPublic
     status: str
     cancel_reason: str | None
     claimed_at: datetime

@@ -7,6 +7,9 @@ import MyListings from "./pages/donor/MyListings";
 import PostFood from "./pages/donor/PostFood";
 import Available from "./pages/ngo/Available";
 import Pickups from "./pages/ngo/Pickups";
+import Transfers from "./pages/ngo/Transfers";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import Impact from "./pages/Impact";
 
 function Protected({ roles }) {
   const { user, loading } = useAuth();
@@ -25,12 +28,18 @@ export default function App() {
           <Route element={<Protected />}>
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
+              <Route path="/impact" element={<Impact />} />
               <Route element={<Protected roles={["donor"]} />}>
                 <Route path="/donor" element={<MyListings />} />
                 <Route path="/donor/new" element={<PostFood />} />
               </Route>
               <Route element={<Protected roles={["ngo"]} />}>
                 <Route path="/ngo" element={<Available />} />
+                <Route path="/ngo/pickups" element={<Pickups />} />
+                <Route path="/ngo/transfers" element={<Transfers />} />
+              </Route>
+              <Route element={<Protected roles={["admin"]} />}>
+                <Route path="/admin" element={<AdminDashboard />} />
               </Route>
             </Route>
           </Route>

@@ -2,6 +2,7 @@ import secrets
 from realtime import queue_event
 from datetime import datetime, timedelta, timezone
 
+from notifications import send_otp_notification, send_claim_notification
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -103,6 +104,17 @@ def claim_listing(
     log_event(db, listing, ngo, "claimed")
     db.commit()
     db.refresh(claim)
+
+    # Dispatch email notification to donor
+    donor_user = db.get(User, listing.donor_id)
+    if donor_user:
+        send_claim_notification(
+            to_donor_email=donor_user.email,
+            donor_name=donor_user.name,
+            listing_title=listing.title,
+            ngo_name=ngo.org_name or ngo.name,
+        )
+
     return claim
 
 
@@ -132,6 +144,15 @@ def generate_otp(claim_id: int, db: Session = Depends(get_db), donor: User = Dep
     claim.otp_expires_at = now() + timedelta(minutes=OTP_VALID_MINUTES)
     claim.otp_attempts = 0
     db.commit()
+
+    # Dispatch email notification with OTP
+    send_otp_notification(
+        to_email=donor.email,
+        recipient_name=donor.name,
+        otp=otp,
+        listing_title=listing.title,
+    )
+
     return OtpOut(otp=otp, expires_at=claim.otp_expires_at)
 
 

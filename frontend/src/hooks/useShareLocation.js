@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 
 // While enabled, sends this device's position to the backend every few seconds.
 // In demo mode it simulates a driver travelling about 4 km to the pickup point.
 export default function useShareLocation({ claimId, enabled, demo, latitude, longitude }) {
   const lastSent = useRef(0);
+  const [position, setPosition] = useState(null);
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -13,6 +14,7 @@ export default function useShareLocation({ claimId, enabled, demo, latitude, lon
       const now = Date.now();
       if (now - lastSent.current < 3500) return;
       lastSent.current = now;
+      setPosition({ latitude: lat, longitude: lng });
       try {
         await api(`/claims/${claimId}/location`, {
           method: "POST",
@@ -47,4 +49,6 @@ export default function useShareLocation({ claimId, enabled, demo, latitude, lon
     );
     return () => navigator.geolocation.clearWatch(watchId);
   }, [claimId, enabled, demo, latitude, longitude]);
+
+  return { position };
 }

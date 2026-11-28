@@ -35,6 +35,7 @@ class FoodListing(Base):
     longitude: Mapped[float | None] = mapped_column(Float)
     prepared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     safe_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     # available, claimed, in_transit, picked_up, delivered, cancelled, expired
     status: Mapped[str] = mapped_column(String(20), default="available", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -84,3 +85,17 @@ class StatusEvent(Base):
     actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     note: Mapped[str | None] = mapped_column(String(300))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Rating(Base):
+    __tablename__ = "ratings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    from_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    to_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    claim_id: Mapped[int | None] = mapped_column(ForeignKey("claims.id"), nullable=True)
+    stars: Mapped[int] = mapped_column(Integer)  # 1-5
+    feedback: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    from_user: Mapped[User] = relationship(foreign_keys=[from_user_id], lazy="selectin")
+    to_user: Mapped[User] = relationship(foreign_keys=[to_user_id], lazy="selectin")

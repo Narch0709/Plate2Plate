@@ -1,7 +1,10 @@
 import { useEffect, useRef } from "react";
 import { getToken } from "../api";
 
-const WS_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/^http/, "ws");
+const rawUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+const WS_URL = rawUrl.startsWith("https")
+  ? rawUrl.replace(/^https/, "wss")
+  : rawUrl.replace(/^http/, "ws");
 
 export default function useLive(onMessage) {
   const handler = useRef(onMessage);
