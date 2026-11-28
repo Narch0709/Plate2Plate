@@ -1,8 +1,9 @@
 import asyncio
 import os
+import secrets
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
 from jwt import InvalidTokenError
@@ -128,8 +129,11 @@ def me(user: User = Depends(get_current_user)):
 
 
 @app.post("/auth/seed")
-def seed_endpoint():
-    """Seeds or refreshes realistic demo data."""
+def seed_endpoint(x_seed_token: str | None = Header(default=None)):
+    """Seeds or refreshes realistic demo data. Needs the SEED_TOKEN env var and a matching X-Seed-Token header."""
+    expected = os.getenv("SEED_TOKEN")
+    if not expected or not x_seed_token or not secrets.compare_digest(x_seed_token.encode(), expected.encode()):
+        raise HTTPException(status_code=404, detail="Not found")
     from seed_demo import seed_demo_data
     seed_demo_data()
     return {"message": "Demo data successfully seeded"}

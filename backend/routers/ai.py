@@ -42,4 +42,7 @@ def match_ngos(listing_id: int, db: Session = Depends(get_db), user: User = Depe
     listing = db.get(FoodListing, listing_id)
     if not listing:
         raise HTTPException(status_code=404, detail="Listing not found")
+    # NGO contact details are only for the donor who owns the listing, or an admin
+    if user.role != "admin" and listing.donor_id != user.id:
+        raise HTTPException(status_code=403, detail="You can only view matches for your own listings")
     return rank_ngos_for_listing(db, listing)
