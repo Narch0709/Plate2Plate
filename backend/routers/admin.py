@@ -82,6 +82,7 @@ def approve_ngo(
     ngo = db.get(User, ngo_id)
     if not ngo or ngo.role != "ngo":
         raise HTTPException(status_code=404, detail="NGO not found")
+    db.add(StatusEvent(entity_type="user", entity_id=ngo.id, status="approved", actor_id=admin.id))
     ngo.is_verified = True
     db.commit()
     db.refresh(ngo)
@@ -97,6 +98,9 @@ def reject_ngo(
     ngo = db.get(User, ngo_id)
     if not ngo or ngo.role != "ngo":
         raise HTTPException(status_code=404, detail="NGO not found")
+    if ngo.is_verified:
+        raise HTTPException(409, "Only pending applications can be rejected")
+    db.add(StatusEvent(entity_type="user", entity_id=ngo.id, status="rejected", actor_id=admin.id))
     db.delete(ngo)
     db.commit()
     return {"message": "NGO application rejected and record removed"}

@@ -1,5 +1,8 @@
+import Profile from "./pages/Profile";
+import PendingApproval from "./components/PendingApproval";
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
-import { AuthProvider, useAuth } from "./AuthContext";
+import { AuthProvider } from "./AuthContext";
+import { useAuth } from "./auth/session";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Home from "./pages/Home";
@@ -16,6 +19,7 @@ function Protected({ roles }) {
   if (loading) return <p className="p-6 text-sm text-muted">Loading…</p>;
   if (!user) return <Navigate to="/login" replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
+  if (user.role === "ngo" && user.is_verified === false) return <PendingApproval />;
   return <Outlet />;
 }
 
@@ -24,10 +28,11 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route element={<Protected />}>
             <Route element={<Layout />}>
-              <Route path="/" element={<Home />} />
+              <Route path="/settings" element={<Profile />} />
               <Route path="/impact" element={<Impact />} />
               <Route element={<Protected roles={["donor"]} />}>
                 <Route path="/donor" element={<MyListings />} />

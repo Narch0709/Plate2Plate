@@ -14,7 +14,7 @@ from database import SessionLocal, get_db
 from deps import get_current_user, require_role
 from models import User
 from realtime import manager
-from routers import admin, ai, claims, impact, listings, ratings, transfers
+from routers import workspace, admin, ai, claims, impact, listings, ratings, transfers
 from routers.admin import run_expiry_sweep
 from schemas import Token, UserCreate, UserOut
 from security import create_access_token, decode_access_token, hash_password, verify_password
@@ -66,6 +66,7 @@ app.add_middleware(
 )
 
 # Route registration
+app.include_router(workspace.router)
 app.include_router(admin.router)
 app.include_router(listings.router)
 app.include_router(claims.router)

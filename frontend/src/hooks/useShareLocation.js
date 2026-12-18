@@ -1,54 +1,45 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api";
 
-// While enabled, sends this device's position to the backend every few seconds.
-// In demo mode it simulates a driver travelling about 4 km to the pickup point.
-export default function useShareLocation({ claimId, enabled, demo, latitude, longitude }) {
-  const lastSent = useRef(0);
-  const [position, setPosition] = useState(null);
+export default function useShareLocation({ claimId, enabled }) {
+  const [update, setUpdate] = useState({});
+  const gps = navigator.geolocation;
 
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (!enabled || !gps) return;
+    const watch = { active: true, lastSent: 0, sequence: 0 };
 
-    async function send(lat, lng) {
-      const now = Date.now();
-      if (now - lastSent.current < 3500) return;
-      lastSent.current = now;
-      setPosition({ latitude: lat, longitude: lng });
-      try {
-        await api(`/claims/${claimId}/location`, {
-          method: "POST",
-          body: { latitude: lat, longitude: lng },
-        });
-      } catch {
-        // ignore, the next update will try again
-      }
-    }
-
-    if (demo) {
-      if (latitude == null || longitude == null) return undefined;
-      const steps = 25;
-      const startLat = latitude + 0.03;
-      const startLng = longitude + 0.03;
-      let step = 0;
-      const tick = () => {
-        const f = Math.min(step / steps, 1);
-        send(startLat + (latitude - startLat) * f, startLng + (longitude - startLng) * f);
-        step += 1;
-      };
-      tick();
-      const id = setInterval(tick, 4000);
-      return () => clearInterval(id);
-    }
-
-    if (!navigator.geolocation) return undefined;
-    const watchId = navigator.geolocation.watchPosition(
-      (pos) => send(pos.coords.latitude, pos.coords.longitude),
-      () => {},
-      { enableHighAccuracy: true }
+    const watchId = gps.watchPosition(
+      async ({ coords: { latitude, longitude } }) => {
+        const now = Date.now();
+        if (!watch.active || now - watch.lastSent < 3500) return;
+        watch.lastSent = now;
+        const current = ++watch.sequence;
+        const position = { latitude, longitude };
+        try {
+          const track = await api(`/claims/${claimId}/location`, { method: "POST", body: position });
+          if (watch.active && current === watch.sequence) setUpdate({ claimId, position, track, lastShared: now });
+        } catch {
+          if (watch.active && current === watch.sequence) {
+            setUpdate({ claimId, position, error: "Location update failed. Check your connection." });
+          }
+        }
+      },
+      ({ code }) => {
+        watch.sequence++;
+        const error = code === 1
+          ? "Location blocked. Allow location access in browser settings."
+          : "GPS unavailable. Check your device location settings.";
+        if (watch.active) setUpdate({ claimId, error });
+      },
+      { enableHighAccuracy: true, timeout: 20000 }
     );
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, [claimId, enabled, demo, latitude, longitude]);
+    return () => {
+      watch.active = false;
+      gps.clearWatch(watchId);
+    };
+  }, [claimId, enabled, gps]);
 
-  return { position };
+  if (!gps) return { error: "Location sharing is unavailable in this browser." };
+  return enabled && update.claimId === claimId ? update : {};
 }

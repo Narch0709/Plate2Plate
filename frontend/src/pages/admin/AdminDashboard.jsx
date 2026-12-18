@@ -1,251 +1,102 @@
-import { useCallback, useEffect, useState } from "react";
+import Empty from "../../components/Empty";
+import Confirm from "../../components/Confirm";
+import Notice from "../../components/Notice";
+import { useState } from "react";
+import { Activity as Pulse, ClipboardList, Handshake, Leaf, ShieldCheck, Soup, Timer, Users, X } from "lucide-react";
 import { api } from "../../api";
+import Icon from "../../components/Icon";
 import StatusChip from "../../components/StatusChip";
+import FoodDetails from "../../components/FoodDetails";
 import useLive from "../../hooks/useLive";
-import { shortDate } from "../../lib/format";
-import { getFoodImage } from "../../lib/images";
+import useResource from "../../hooks/useResource";
+import Directory from "../../features/admin/Directory";
+import Activity from "../../features/admin/Activity";
+
+const tabs = {Approvals:ShieldCheck, Donations:ClipboardList, Transfers:Handshake, Accounts:Users, Activity:Pulse};
+
+function Records({tab, people}) {
+  const listings = tab==="Donations";
+  const {data,error,reload} = useResource(listings ? "/admin/listings" : "/admin/transfers");
+  const [query, search] = useState("");
+  const [status, change] = useState("");
+  useLive(msg=>{ if (["connected","listing_status","transfer_status"].includes(msg.type)) reload(); });
+  if (error) return <button onClick={reload}>{error}. Retry</button>;
+  if (!data) return <p role="status">Loading records...</p>;
+  const names = new Map(people.map(p=>[p.id,p.org_name || p.name]));
+  const party = id=>names.get(id) || "Account "+id;
+  const owner = r=>listings ? party(r.donor_id) : party(r.from_ngo_id)+" to "+party(r.to_ngo_id);
+  const rows = data.filter(r=>(!status || status===r.status) &&
+    [r.title,r.item_description,r.address,owner(r)].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  return <section className="sheet">
+    <div className="tools">
+      <label>Search {tab.toLowerCase()}<input className="control" type="search" value={query} onChange={e=>search(e.target.value)}/></label>
+      <label>Status<select className="control" value={status} onChange={e=>change(e.target.value)}>
+        <option value="">All stages</option>{[...new Set(data.map(r=>r.status))].map(s=><option key={s} value={s}>{s.replaceAll("_"," ")}</option>)}
+      </select></label>
+    </div>
+    <div className="record-grid record-head"><span>Food</span><span>Organisation</span><span>Quantity</span><span>Status</span></div>
+    {rows.map(r=><div key={r.id} className="record-grid">
+      <div><strong>#{r.id} {r.title || r.item_description}</strong>
+        {listings ? <FoodDetails item={r}/> : <p>{r.note}</p>}
+      </div>
+      <div>{owner(r)}<p className="text-muted text-sm">{new Date(r.created_at).toLocaleString()}</p></div>
+      <p>{r.quantity_servings} servings</p><StatusChip status={r.status}/>
+    </div>)}
+    {!rows.length && <p className="py-4">No matching records.</p>}
+  </section>;
+}
 
 export default function AdminDashboard() {
-  const [stats, setStats] = useState(null);
-  const [pendingNgos, setPendingNgos] = useState([]);
-  const [listings, setListings] = useState([]);
-  const [transfers, setTransfers] = useState([]);
-  const [activeTab, setActiveTab] = useState("approvals"); // approvals, listings, transfers, stats
-  const [busyId, setBusyId] = useState(null);
-  const [sweepMsg, setSweepMsg] = useState("");
-  const [error, setError] = useState("");
+  const [reject, setReject] = useState(null);
+  const [tab, select] = useState("Approvals");
+  const [notice, notify] = useState("");
+  const [busy, pending] = useState(false);
+  const stats = useResource("/admin/stats");
+  const users = useResource("/admin/users");
+  const contacts = useResource("/admin/contacts");
+  const requests = useResource("/admin/ngos/pending");
+  const sources = [stats, users, contacts, requests];
+  const reload = () => sources.forEach(s=>s.reload());
+  useLive(msg=>{ if (["connected","listing_status","transfer_status"].includes(msg.type)) stats.reload(); });
 
-  const loadData = useCallback(() => {
-    Promise.all([
-      api("/admin/stats").then(setStats).catch(() => {}),
-      api("/admin/ngos/pending").then(setPendingNgos).catch(() => {}),
-      api("/admin/listings").then(setListings).catch(() => {}),
-      api("/admin/transfers").then(setTransfers).catch(() => {}),
-    ]);
-  }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  useLive((msg) => {
-    if (["listing_status", "transfer_status"].includes(msg.type)) {
-      loadData();
-    }
-  });
-
-  async function approveNgo(id) {
-    setBusyId(id);
-    setError("");
+  async function action(path) {
+    pending(true);
     try {
-      await api(`/admin/ngos/${id}/approve`, { method: "POST" });
-      loadData();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusyId(null);
-    }
+      const result = await api("/admin/"+path, {method:"POST"});
+      notify(path==="expire-check" ? result.expired_count+" listings expired." : "Application reviewed.");
+      reload();
+    } catch(e) {notify(e.message);} finally {pending(false);}
   }
 
-  async function rejectNgo(id) {
-    if (!window.confirm("Reject this NGO application?")) return;
-    setBusyId(id);
-    setError("");
-    try {
-      await api(`/admin/ngos/${id}/reject`, { method: "POST" });
-      loadData();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function runSweep() {
-    setSweepMsg("Running check…");
-    try {
-      const res = await api("/admin/expire-check", { method: "POST" });
-      setSweepMsg(`Auto-expiry check complete: ${res.expired_count} listing(s) expired.`);
-      loadData();
-    } catch (e) {
-      setSweepMsg(`Error: ${e.message}`);
-    }
-  }
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <div className="flex items-center justify-between">
-          <h1 className="font-serif text-2xl font-semibold">Admin Operations</h1>
-          <button
-            onClick={runSweep}
-            className="rounded-[4px] border border-line bg-paper px-3 py-1.5 text-xs font-semibold hover:border-brand hover:text-brand"
-          >
-            ⏱ Run Expiry Check
-          </button>
-        </div>
-        <p className="mt-1 text-sm text-muted">
-          Platform oversight, one-tap approvals, and real-time food flow metrics.
-        </p>
-        {sweepMsg && <p className="mt-2 text-xs font-mono text-brand">{sweepMsg}</p>}
-        {error && <p className="mt-2 text-sm text-danger">{error}</p>}
-      </div>
-
-      {/* High-level metrics */}
-      {stats && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-[4px] border border-line bg-white p-3">
-            <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted">Meals Saved</span>
-            <span className="mt-1 block font-mono text-2xl font-bold text-brand">{stats.meals_saved}</span>
-            <span className="text-xs text-muted">~{stats.kg_diverted} kg diverted</span>
-          </div>
-          <div className="rounded-[4px] border border-line bg-white p-3">
-            <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted">CO₂ Avoided</span>
-            <span className="mt-1 block font-mono text-2xl font-bold text-accent">{stats.co2_prevented_kg} kg</span>
-            <span className="text-xs text-muted">greenhouse gas</span>
-          </div>
-          <div className="rounded-[4px] border border-line bg-white p-3">
-            <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted">Pending NGOs</span>
-            <span className="mt-1 block font-mono text-2xl font-bold text-ink">{pendingNgos.length}</span>
-            <span className="text-xs text-muted">{stats.verified_ngos_count} verified</span>
-          </div>
-          <div className="rounded-[4px] border border-line bg-white p-3">
-            <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted">Active Listings</span>
-            <span className="mt-1 block font-mono text-2xl font-bold text-brand">{stats.available_listings}</span>
-            <span className="text-xs text-muted">{stats.in_progress_listings} in transit</span>
-          </div>
-        </div>
-      )}
-
-      {/* Tabs */}
-      <div className="flex border-b border-line text-sm font-semibold">
-        <button
-          onClick={() => setActiveTab("approvals")}
-          className={`px-4 py-2 border-b-2 ${
-            activeTab === "approvals" ? "border-brand text-brand" : "border-transparent text-muted"
-          }`}
-        >
-          NGO Approvals ({pendingNgos.length})
-        </button>
-        <button
-          onClick={() => setActiveTab("listings")}
-          className={`px-4 py-2 border-b-2 ${
-            activeTab === "listings" ? "border-brand text-brand" : "border-transparent text-muted"
-          }`}
-        >
-          All Listings ({listings.length})
-        </button>
-        <button
-          onClick={() => setActiveTab("transfers")}
-          className={`px-4 py-2 border-b-2 ${
-            activeTab === "transfers" ? "border-brand text-brand" : "border-transparent text-muted"
-          }`}
-        >
-          NGO Transfers ({transfers.length})
-        </button>
-      </div>
-
-      {/* Tab: NGO Approvals */}
-      {activeTab === "approvals" && (
-        <div className="space-y-3">
-          {pendingNgos.length === 0 ? (
-            <div className="rounded-[4px] border border-line bg-white p-6 text-center text-sm text-muted">
-              All registered NGOs are approved and up to date!
-            </div>
-          ) : (
-            pendingNgos.map((ngo) => (
-              <div key={ngo.id} className="flex flex-col gap-3 rounded-[4px] border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-medium text-ink">{ngo.org_name || ngo.name}</h3>
-                    <span className="rounded-[3px] bg-paper px-1.5 py-0.5 text-[10px] font-semibold uppercase text-accent">
-                      Pending
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Contact: {ngo.name} · {ngo.email} · {ngo.phone || "No phone"}
-                  </p>
-                  <p className="mt-1 text-xs text-muted">{ngo.address || "Location unlisted"}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => approveNgo(ngo.id)}
-                    disabled={busyId === ngo.id}
-                    className="rounded-[4px] bg-brand px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
-                  >
-                    {busyId === ngo.id ? "Approving…" : "Approve in one tap"}
-                  </button>
-                  <button
-                    onClick={() => rejectNgo(ngo.id)}
-                    disabled={busyId === ngo.id}
-                    className="rounded-[4px] border border-line px-3 py-1.5 text-xs font-semibold text-danger hover:bg-red-50 disabled:opacity-50"
-                  >
-                    Reject
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* Tab: Listings */}
-      {activeTab === "listings" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {listings.map((l) => {
-            const imgUrl = getFoodImage(l.food_type, l.image_url);
-
-            return (
-              <div key={l.id} className="flex gap-3 rounded-lg border border-line bg-white p-3 shadow-xs">
-                <img
-                  src={imgUrl}
-                  alt={l.title}
-                  className="h-20 w-20 rounded-md object-cover shrink-0 bg-paper"
-                />
-                <div className="flex-1 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-start justify-between gap-1">
-                      <h4 className="font-semibold text-xs text-ink line-clamp-1">{l.title}</h4>
-                      <StatusChip status={l.status} />
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-muted">
-                      {l.quantity_servings} servings · {l.donor?.org_name || l.donor?.name}
-                    </p>
-                    <p className="text-[10px] text-muted line-clamp-1">📍 {l.address}</p>
-                  </div>
-                  <span className="text-[10px] font-mono text-muted">
-                    {shortDate(l.created_at)}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Tab: Transfers */}
-      {activeTab === "transfers" && (
-        <div className="space-y-3">
-          {transfers.length === 0 ? (
-            <p className="p-4 text-center text-sm text-muted">No NGO transfers recorded yet.</p>
-          ) : (
-            transfers.map((t) => (
-              <div key={t.id} className="rounded-[4px] border border-line bg-white p-3">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h4 className="font-medium text-sm">{t.item_description}</h4>
-                    <p className="text-xs text-muted">
-                      {t.quantity_servings} servings · From: {t.from_ngo?.org_name || t.from_ngo?.name} → To: {t.to_ngo?.org_name || t.to_ngo?.name}
-                    </p>
-                    {t.note && <p className="mt-1 text-xs italic text-muted">"{t.note}"</p>}
-                  </div>
-                  <StatusChip status={t.status} />
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      )}
-    </div>
-  );
+  const error = sources.find(s=>s.error)?.error;
+  if (error) return <button onClick={reload}>{error}. Retry</button>;
+  if (sources.some(s=>!s.data)) return <p className="skeleton" role="status">Loading operations...</p>;
+  const byId = new Map(contacts.data.map(c=>[c.id,c]));
+  const people = users.data.map(u=>({...u,...byId.get(u.id)}));
+  const totals = stats.data;
+  return <div className="operations space-y-6">
+    <header className="tools">
+      <div className="grow"><h1>Rescue operations</h1><p>{totals.donors_count} donors / {totals.verified_ngos_count} verified NGOs / {totals.in_progress_listings} pickups underway</p></div>
+      <button onClick={reload} className="underline">Refresh</button>
+      <button className="action-btn" disabled={busy} onClick={()=>action("expire-check")}><Icon glyph={Timer}/> Check expiry</button>
+    </header>
+    <dl className="metrics">{[[Soup,"Servings shared",totals.meals_saved],[Leaf,"Est. kg CO2e avoided",totals.co2_prevented_kg],[ClipboardList,"Available listings",totals.available_listings],[ShieldCheck,"Pending reviews",requests.data.length]].map(([icon,label,value])=>
+      <div key={label}><dt><Icon glyph={icon}/> {label}</dt><dd>{value}</dd></div>)}</dl>
+    <p className="assumption">Includes completed transfers. Estimates use 0.4 kg per serving and 1.9 kg CO2e per kg diverted.</p>
+    <Notice key={notice}>{notice}</Notice>
+    {reject && <Confirm title="Reject application?" description={"This permanently removes the pending application for "+(reject.org_name || reject.name)+"."} close={()=>setReject(null)} accept={()=>action("ngos/"+reject.id+"/reject")}/>}
+    <div className="filters">{Object.entries(tabs).map(([name,icon])=>
+      <button key={name} aria-pressed={tab===name} onClick={()=>select(name)}><Icon glyph={icon}/> {name}</button>)}</div>
+    {tab==="Accounts" && <Directory people={people} reload={reload}/>}
+    {tab==="Activity" && <Activity/>}
+    {["Donations","Transfers"].includes(tab) && <Records key={tab} tab={tab} people={people}/>}
+    {tab==="Approvals" && <section className="sheet">
+      {!requests.data.length && <Empty title="All caught up">No NGO applications are waiting for review.</Empty>}
+      {requests.data.map(u=><div key={u.id} className="tools border-b border-line py-4">
+        <div className="grow"><strong>{u.org_name || u.name}</strong><p>{u.name} / {u.email}</p><p>{byId.get(u.id)?.address} {byId.get(u.id)?.phone}</p></div>
+        <button disabled={busy} className="action-btn" onClick={()=>action("ngos/"+u.id+"/approve")}><Icon glyph={ShieldCheck}/> Approve</button>
+        <button disabled={busy} className="text-danger p-2" onClick={()=>setReject(u)}><Icon glyph={X}/> Reject</button>
+      </div>)}
+    </section>}
+  </div>;
 }

@@ -1,6 +1,12 @@
+import Empty from "../../components/Empty";
+import Notice from "../../components/Notice";
+import Partners from "../../features/ngo/Partners";
+import Modal from "../../components/Modal";
+import { Check, HandHeart, Handshake, Plus, Send, Truck, Utensils, X } from "lucide-react";
+import Icon from "../../components/Icon";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api";
-import { useAuth } from "../../AuthContext";
+import { useAuth } from "../../auth/session";
 import StatusChip from "../../components/StatusChip";
 import useLive from "../../hooks/useLive";
 import { shortDate } from "../../lib/format";
@@ -13,6 +19,7 @@ export default function Transfers() {
   const { user } = useAuth();
   const [transfers, setTransfers] = useState([]);
   const [otherNgos, setOtherNgos] = useState([]);
+  const [notice, notify] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -25,13 +32,13 @@ export default function Transfers() {
   });
 
   const loadData = useCallback(() => {
-    api("/transfers/mine").then(setTransfers).catch(() => {});
+    api("/transfers/mine").then(setTransfers).catch(e => setError(e.message));
     api("/transfers/ngos").then((ngos) => {
       setOtherNgos(ngos);
       if (ngos.length > 0 && !form.other_ngo_id) {
         setForm((prev) => ({ ...prev, other_ngo_id: ngos[0].id }));
       }
-    }).catch(() => {});
+    }).catch(e => setError(e.message));
   }, [form.other_ngo_id]);
 
   useEffect(() => {
@@ -39,7 +46,7 @@ export default function Transfers() {
   }, [loadData]);
 
   useLive((msg) => {
-    if (msg.type === "transfer_status") loadData();
+    if (["connected","transfer_status"].includes(msg.type)) loadData();
   });
 
   async function createTransfer(e) {
@@ -57,6 +64,7 @@ export default function Transfers() {
           note: form.note || null,
         },
       });
+      notify("Proposal sent to your partner.");
       setShowModal(false);
       setForm({
         other_ngo_id: otherNgos[0]?.id || "",
@@ -77,7 +85,8 @@ export default function Transfers() {
     setBusy(true);
     setError("");
     try {
-      await api(`/transfers/${transferId}/${action}`, { method: "POST", body });
+      const result = await api(`/transfers/${transferId}/${action}`, { method: "POST", body });
+      notify("Transfer " + result.status.replaceAll("_"," "));
       loadData();
     } catch (err) {
       setError(err.message);
@@ -90,61 +99,64 @@ export default function Transfers() {
   const pastTransfers = transfers.filter((t) => !["requested", "accepted", "in_transit"].includes(t.status));
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="transfer-page space-y-6">
+      <div className="page-head">
         <div>
-          <h1 className="font-serif text-2xl font-semibold">NGO Transfers</h1>
+          <h1 className="text-2xl font-semibold">NGO transfers</h1>
           <p className="mt-0.5 text-sm text-muted">
-            Share surplus or balance distribution across NGO partners.
+            Offer extra food or request a delivery from another verified organisation.
           </p>
         </div>
         <button
           onClick={() => setShowModal(true)}
           className="rounded-[4px] bg-brand px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-dark"
         >
-          + New Transfer
+          <Icon glyph={Plus} /> New transfer
         </button>
       </div>
 
       {error && <p className="border-l-4 border-danger bg-white p-3 text-sm text-danger">{error}</p>}
 
+      <Notice key={notice}>{notice}</Notice>
+      <Partners partners={otherNgos} choose={(id,kind)=>{setForm({...form,other_ngo_id:id,kind});setShowModal(true);}}/>
       {/* New Transfer Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-[4px] border border-line bg-white p-5 shadow-lg">
-            <h3 className="font-serif text-lg font-semibold">Initiate NGO Transfer</h3>
+        <Modal title="Arrange transfer" close={()=>setShowModal(false)}>
+          <div className="w-[min(28rem,90vw)] max-w-md rounded-[4px] border border-line bg-white p-5 shadow-lg">
+            <h3 className="text-lg font-semibold">New transfer</h3>
             <p className="mt-1 text-xs text-muted">
               Coordinate food transfers directly between verified partner organisations.
             </p>
 
+            {error && <p role="alert" className="text-danger">{error}</p>}
             <form onSubmit={createTransfer} className="mt-4 space-y-3.5">
               <div>
                 <label className={label}>Transfer Type</label>
                 <div className="mt-1 grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => setForm({ ...form, kind: "offer" })}
+                    aria-pressed={form.kind==="offer"} onClick={() => setForm({ ...form, kind: "offer" })}
                     className={`rounded-[4px] border p-2 text-xs font-semibold ${
                       form.kind === "offer" ? "border-brand bg-paper text-brand" : "border-line text-muted"
                     }`}
                   >
-                    🤝 Offer Surplus Food
+                    <Icon glyph={Handshake} /> Offer Surplus Food
                   </button>
                   <button
                     type="button"
-                    onClick={() => setForm({ ...form, kind: "request" })}
+                    aria-pressed={form.kind==="request"} onClick={() => setForm({ ...form, kind: "request" })}
                     className={`rounded-[4px] border p-2 text-xs font-semibold ${
                       form.kind === "request" ? "border-brand bg-paper text-brand" : "border-line text-muted"
                     }`}
                   >
-                    🤲 Request Food Support
+                    <Icon glyph={HandHeart} /> Request Food Support
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className={label}>Partner NGO</label>
-                <select
+                <label htmlFor="partner-ngo" className={label}>Partner NGO</label>
+                <select id="partner-ngo"
                   className={field}
                   value={form.other_ngo_id}
                   onChange={(e) => setForm({ ...form, other_ngo_id: e.target.value })}
@@ -152,7 +164,7 @@ export default function Transfers() {
                 >
                   {otherNgos.map((ngo) => (
                     <option key={ngo.id} value={ngo.id}>
-                      {ngo.org_name || ngo.name} ({ngo.address || "Chennai"})
+                      {ngo.org_name || ngo.name} ({ngo.address || "Address unavailable"})
                     </option>
                   ))}
                 </select>
@@ -162,8 +174,8 @@ export default function Transfers() {
               </div>
 
               <div>
-                <label className={label}>Food Item & Details</label>
-                <input
+                <label htmlFor="food-item-details" className={label}>Food Item & Details</label>
+                <input id="food-item-details"
                   className={field}
                   placeholder="e.g. 50kg basmati rice bags / 60 boxed meals"
                   value={form.item_description}
@@ -173,8 +185,8 @@ export default function Transfers() {
               </div>
 
               <div>
-                <label className={label}>Estimated Servings</label>
-                <input
+                <label htmlFor="estimated-servings" className={label}>Estimated Servings</label>
+                <input id="estimated-servings"
                   type="number"
                   min="1"
                   className={field}
@@ -186,8 +198,8 @@ export default function Transfers() {
               </div>
 
               <div>
-                <label className={label}>Note (Optional)</label>
-                <textarea
+                <label htmlFor="note-optional-" className={label}>Note (Optional)</label>
+                <textarea id="note-optional-"
                   className={field}
                   rows={2}
                   placeholder="e.g. Excess stock from morning distribution, pick up before 7pm"
@@ -209,28 +221,26 @@ export default function Transfers() {
                   disabled={busy || otherNgos.length === 0}
                   className="rounded-[4px] bg-brand px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
                 >
-                  {busy ? "Submitting…" : "Send Proposal"}
+                  <Icon glyph={Send} /> {busy ? "Submitting…" : "Send Proposal"}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
-      {/* Active Transfers */}
+      {/* Active transfers */}
       <div>
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Active Transfers</h2>
         {activeTransfers.length === 0 ? (
-          <div className="mt-2 rounded-[4px] border border-line bg-white p-6 text-center text-sm text-muted">
-            No active transfers right now. Click "+ New Transfer" to offer or request food from partner NGOs.
-          </div>
+          <Empty title="No transfers in progress">Choose a verified partner to offer or request food.</Empty>
         ) : (
-          <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="transfer-list">
             {activeTransfers.map((t) => {
               const iInitiated = t.initiated_by_id === user.id;
               const isSupplier = t.from_ngo_id === user.id;
               const isReceiver = t.to_ngo_id === user.id;
-              const otherParty = isSupplier ? t.to_ngo : t.from_ngo;
+              const otherParty = otherNgos.find(n=>n.id===(isSupplier ? t.to_ngo_id : t.from_ngo_id));
 
               return (
                 <div key={t.id} className="rounded-lg border border-line bg-white p-4 shadow-xs flex flex-col justify-between">
@@ -238,7 +248,7 @@ export default function Transfers() {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-brand">
-                          {isSupplier ? "Offering to" : "Receiving from"} {otherParty?.org_name || otherParty?.name}
+                          {isSupplier ? "Offering to" : "Receiving from"} {otherParty?.org_name || otherParty?.name || "Partner NGO"}
                         </span>
                         {iInitiated && (
                           <span className="rounded bg-paper px-1.5 py-0.5 text-[10px] font-semibold text-muted">
@@ -246,8 +256,8 @@ export default function Transfers() {
                           </span>
                         )}
                       </div>
-                      <h3 className="mt-1 font-serif text-base font-semibold text-ink">{t.item_description}</h3>
-                      <p className="mt-0.5 text-xs text-muted">🍽️ {t.quantity_servings} servings</p>
+                      <h3 className="mt-1 text-base font-semibold text-ink">{t.item_description}</h3>
+                      <p className="mt-0.5 text-xs text-muted"><Icon glyph={Utensils} /> {t.quantity_servings} servings</p>
                       {t.note && <p className="mt-1 text-xs italic text-muted">"{t.note}"</p>}
                     </div>
                     <StatusChip status={t.status} />
@@ -263,14 +273,14 @@ export default function Transfers() {
                           disabled={busy}
                           className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark"
                         >
-                          Accept Transfer
+                          <Icon glyph={Check} /> Accept Transfer
                         </button>
                         <button
                           onClick={() => act(t.id, "respond", { accept: false })}
                           disabled={busy}
-                          className="rounded-md border border-line px-3 py-1.5 text-xs font-semibold text-danger hover:bg-red-50"
+                          className="rounded-md border border-line px-3 py-1.5 text-xs font-semibold text-danger hover:bg-[#fff0f2]"
                         >
-                          Decline
+                          <Icon glyph={X} /> Decline
                         </button>
                       </>
                     )}
@@ -282,7 +292,7 @@ export default function Transfers() {
                         disabled={busy}
                         className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark"
                       >
-                        🚚 Mark Dispatched (On the Way)
+                        <Icon glyph={Truck} /> Confirm dispatch
                       </button>
                     )}
 
@@ -293,7 +303,7 @@ export default function Transfers() {
                         disabled={busy}
                         className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark"
                       >
-                        ✓ Confirm Delivery Received
+                        <Icon glyph={Check} /> Confirm receipt
                       </button>
                     )}
 
@@ -326,7 +336,7 @@ export default function Transfers() {
       {/* Past Transfers */}
       {pastTransfers.length > 0 && (
         <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Completed & Past Transfers</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Transfer history</h2>
           <ul className="mt-2 divide-y divide-line rounded-[4px] border border-line bg-white">
             {pastTransfers.map((t) => (
               <li key={t.id} className="flex items-center justify-between p-3">

@@ -1,7 +1,6 @@
-export default function Brand({ className = "text-2xl" }) {
-  return (
-    <span className={`font-serif font-bold tracking-tight ${className}`}>
-      Plate<span className="text-accent">2</span>Plate
-    </span>
-  );
+export default function Brand({className = ""}) {
+  return <span className={"brandmark " + className}>
+    <img src="/favicon.svg" alt="" width="37" height="37"/>
+    <span>Plate<span className="text-accent">2</span>Plate</span>
+  </span>;
 }

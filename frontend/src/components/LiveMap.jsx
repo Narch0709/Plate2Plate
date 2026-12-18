@@ -1,16 +1,25 @@
-import { useEffect, useRef } from "react";
+import { MapPin, Truck } from "lucide-react";
+import { createPortal } from "react-dom";
+import Icon from "./Icon";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-// Destination marker: a square, like drop-off points in ride apps
-const pickupIcon = L.divIcon({
-  className: "",
-  html: '<div style="width:16px;height:16px;background:#c2410c;border:3px solid #fff;box-shadow:0 0 0 1px #c2410c"></div>',
-  iconSize: [16, 16],
-  iconAnchor: [8, 8],
-});
+function markerOptions(html, title, background) {
+  return {
+    title,
+    icon: L.divIcon({
+      html,
+      className: `grid place-items-center rounded-full border-2 border-white text-white ${background}`,
+      iconSize: [32, 32],
+      iconAnchor: [16, 16],
+    }),
+  };
+}
 
-export default function LiveMap({ pickup, driver, height = 220 }) {
+export default function LiveMap({ pickup, driver, onPick, height = 220 }) {
+  const [origin] = useState(() => document.createElement("span"));
+  const [vehicle] = useState(() => document.createElement("span"));
   const el = useRef(null);
   const map = useRef(null);
   const driverMarker = useRef(null);
@@ -20,15 +29,20 @@ export default function LiveMap({ pickup, driver, height = 220 }) {
   useEffect(() => {
     const m = L.map(el.current, { zoomControl: false }).setView(
       [pickup.latitude, pickup.longitude],
-      14
+      onPick ? 17 : 14
     );
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-      subdomains: "abcd",
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(m);
-    L.marker([pickup.latitude, pickup.longitude], { icon: pickupIcon }).addTo(m);
+    L.marker([pickup.latitude, pickup.longitude], markerOptions(origin, "Food pickup", "bg-ink")).addTo(m);
+    if (onPick) {
+      m.on("click", ({ latlng }) => {
+        const {lat, lng} = latlng.wrap();
+        onPick({latitude:lat, longitude:lng});
+      });
+    }
     map.current = m;
 
     return () => {
@@ -37,26 +51,27 @@ export default function LiveMap({ pickup, driver, height = 220 }) {
       driverMarker.current = null;
       route.current = null;
     };
-  }, [pickup.latitude, pickup.longitude]);
+  }, [pickup.latitude, pickup.longitude, origin, onPick]);
 
-  // Move the volunteer's dot whenever a new position arrives
+  // Move the volunteer's marker whenever a new position arrives
   useEffect(() => {
     const m = map.current;
-    if (!m || !driver || driver.latitude == null || driver.longitude == null) return;
+    if (!m) return;
+    if (driver?.latitude == null || driver.longitude == null) {
+      driverMarker.current?.remove();
+      route.current?.remove();
+      driverMarker.current = null;
+      route.current = null;
+      return;
+    }
 
     const pos = [driver.latitude, driver.longitude];
     const dest = [pickup.latitude, pickup.longitude];
 
     if (!driverMarker.current) {
-      driverMarker.current = L.circleMarker(pos, {
-        radius: 8,
-        color: "#ffffff",
-        weight: 3,
-        fillColor: "#0e5a46",
-        fillOpacity: 1,
-      }).addTo(m);
+      driverMarker.current = L.marker(pos, markerOptions(vehicle, "Volunteer location", "bg-brand")).addTo(m);
       route.current = L.polyline([pos, dest], {
-        color: "#0e5a46",
+        color: "#6C70E8",
         weight: 2,
         dashArray: "4 6",
       }).addTo(m);
@@ -65,7 +80,13 @@ export default function LiveMap({ pickup, driver, height = 220 }) {
       driverMarker.current.setLatLng(pos);
       route.current.setLatLngs([pos, dest]);
     }
-  }, [driver, pickup.latitude, pickup.longitude]);
+  }, [driver, pickup.latitude, pickup.longitude, vehicle]);
 
-  return <div ref={el} style={{ height }} className="isolate border border-line" />;
+  return (
+    <>
+      <div ref={el} style={{ height }} role="region" aria-label={onPick ? "Select pickup location" : "Pickup tracking map"} className="isolate border border-line" />
+      {createPortal(<Icon glyph={MapPin} />, origin)}
+      {createPortal(<Icon glyph={Truck} />, vehicle)}
+    </>
+  );
 }

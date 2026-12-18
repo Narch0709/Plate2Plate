@@ -1,6 +1,7 @@
 export function timeLeft(iso) {
   const ms = new Date(iso).getTime() - Date.now();
   if (ms <= 0) return "Expired";
+  if (ms < 60000) return Math.ceil(ms / 1000) + "s left";
   const mins = Math.floor(ms / 60000);
   const h = Math.floor(mins / 60);
   const m = mins % 60;

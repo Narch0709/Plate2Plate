@@ -68,7 +68,7 @@ def donor_certificate(db: Session = Depends(get_db), donor: User = Depends(get_c
     return {
         "certificate_id": cert_id,
         "donor_name": donor.org_name or donor.name,
-        "donor_address": donor.address or "Chennai, India",
+        "donor_address": donor.address or "",
         "meals_contributed": donor_servings,
         "kg_diverted": kg_diverted,
         "co2_saved_kg": co2_kg,

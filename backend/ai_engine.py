@@ -111,7 +111,7 @@ def rank_ngos_for_listing(db: Session, listing: FoodListing) -> list[dict]:
     Ranks verified NGOs for a food listing using a multi-factor matching model:
     - Distance (Haversine km)
     - Time urgency vs transit time
-    - Capacity fit (NGO historical claim sizes vs current listing servings)
+    - Capacity fit (declared capacity vs current listing servings)
     - Food type specialization
     - Response reliability score
     """
@@ -126,77 +126,46 @@ def rank_ngos_for_listing(db: Session, listing: FoodListing) -> list[dict]:
     safe_until = listing.safe_until
     if safe_until.tzinfo is None:
         safe_until = safe_until.replace(tzinfo=timezone.utc)
-    hours_left = max(0.5, (safe_until - now).total_seconds() / 3600)
+    minutes = (safe_until - now).total_seconds() / 60
+    if minutes <= 0:
+        return []
+
+    history = {}
+    for ngo_id, status in db.execute(select(Claim.ngo_id, Claim.status).where(Claim.status.in_(["completed", "cancelled"]))):
+        counts = history.setdefault(ngo_id, [0, 0])
+        counts[0] += int(status == "completed")
+        counts[1] += 1
 
     results = []
-
     for ngo in ngos:
-        # Distance calculation
-        dist = 5.0  # default assumption if coordinates unset
-        if listing.latitude is not None and listing.longitude is not None and ngo.latitude is not None and ngo.longitude is not None:
-            dist = haversine_km(listing.latitude, listing.longitude, ngo.latitude, ngo.longitude)
-
-        dist = round(dist, 2)
-        transit_min = eta_minutes(dist)
-
-        # 1. Distance Score (0 - 40 pts): closer gets higher points
-        # 1 km -> 38 pts, 5 km -> 30 pts, 15 km -> 10 pts
-        dist_score = max(0.0, 40.0 * math.exp(-dist / 8.0))
-
-        # 2. Urgency & Time Window Score (0 - 25 pts)
-        # Can NGO arrive comfortably with at least 50% safe time remaining?
-        time_margin = (hours_left * 60) - transit_min
-        if time_margin > 60:
-            urgency_score = 25.0
-        elif time_margin > 20:
-            urgency_score = 18.0
-        else:
-            urgency_score = 5.0
-
-        # 3. Capacity & History Score (0 - 20 pts)
-        # Check claims taken by this NGO
-        past_claims = db.scalars(
-            select(Claim).where(Claim.ngo_id == ngo.id)
-        ).all()
-        completed = [c for c in past_claims if c.status == "completed"]
-        cancelled = [c for c in past_claims if c.status == "cancelled"]
-
-        total_claims = len(past_claims)
-        completion_rate = (len(completed) / total_claims) if total_claims > 0 else 0.90
-        reliability_score = completion_rate * 20.0
-
-        # 4. Serving Capacity Fit (0 - 15 pts)
-        # If listing has high servings (e.g. > 100), NGOs with higher past volume match better
-        if listing.quantity_servings > 80:
-            capacity_score = 15.0 if total_claims >= 2 else 10.0
-        else:
-            capacity_score = 15.0
-
-        total_score = min(100, round(dist_score + urgency_score + reliability_score + capacity_score))
-
         badges = []
-        if total_score >= 85:
-            badges.append("Top Match")
-        if dist <= 3.0:
-            badges.append("Nearby (under 3 km)")
-        if completion_rate >= 0.95 and total_claims >= 1:
-            badges.append("High Reliability")
-        if transit_min <= 15:
-            badges.append("Fast Response")
-
+        distance = transit = None
+        score = 0
+        if None not in (listing.latitude, listing.longitude, ngo.latitude, ngo.longitude):
+            distance = round(haversine_km(listing.latitude, listing.longitude, ngo.latitude, ngo.longitude), 2)
+            transit = eta_minutes(distance)
+            if transit >= minutes:
+                continue
+            score += 35 * math.exp(-distance / 8) + 15 * (1 - transit / minutes)
+            badges.append(f"Est. {transit} min within window")
+        if ngo.capacity:
+            if listing.quantity_servings > ngo.capacity:
+                continue
+            score += 20
+            badges.append(f"Capacity {ngo.capacity}")
+        if ngo.food_preference and ngo.food_preference.casefold() == listing.food_type.casefold():
+            score += 10
+            badges.append("Preferred food type")
+        completed, closed = history.get(ngo.id, (0, 0))
+        if closed:
+            score += 20 * completed / closed
+            badges.append(f"{completed}/{closed} completed")
+        if not badges:
+            badges.append("Limited matching data")
         results.append({
-            "ngo_id": ngo.id,
-            "ngo_name": ngo.org_name or ngo.name,
-            "contact_name": ngo.name,
-            "phone": ngo.phone,
-            "address": ngo.address,
-            "distance_km": dist,
-            "estimated_transit_min": transit_min,
-            "match_score": total_score,
-            "completed_pickups": len(completed),
-            "badges": badges,
+            "ngo_id": ngo.id, "ngo_name": ngo.org_name or ngo.name,
+            "contact_name": ngo.name, "phone": ngo.phone, "address": ngo.address,
+            "distance_km": distance, "estimated_transit_min": transit,
+            "match_score": round(score), "completed_pickups": completed, "badges": badges,
         })
-
-    # Sort descending by match score
-    results.sort(key=lambda x: x["match_score"], reverse=True)
-    return results
+    return sorted(results, key=lambda item: item["match_score"], reverse=True)

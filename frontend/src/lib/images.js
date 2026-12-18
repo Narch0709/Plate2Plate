@@ -1,3 +1,4 @@
+import { Apple, CookingPot, Croissant, Package, Salad } from "lucide-react";
 // Curated real food photography for Plate2Plate
 export const CATEGORY_IMAGES = {
   "Cooked meals": "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80",
@@ -13,23 +14,28 @@ export const CATEGORY_IMAGES = {
 
 export const PRESET_OPTIONS = [
   {
-    label: "🍛 Indian Feast / Curry",
+    icon: CookingPot,
+    label: "Indian Feast / Curry",
     url: "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80",
   },
   {
-    label: "🥐 Artisan Breads & Pastries",
+    icon: Croissant,
+    label: "Artisan Breads & Pastries",
     url: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80",
   },
   {
-    label: "🍱 Boxed Meals / Wraps",
+    icon: Package,
+    label: "Boxed Meals / Wraps",
     url: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80",
   },
   {
-    label: "🥗 Buffet Spread / Catering",
+    icon: Salad,
+    label: "Buffet Spread / Catering",
     url: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80",
   },
   {
-    label: "🍎 Fresh Fruit & Produce",
+    icon: Apple,
+    label: "Fresh Fruit & Produce",
     url: "https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=800&q=80",
   },
 ];

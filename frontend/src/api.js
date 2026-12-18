@@ -4,7 +4,7 @@ export const getToken = () => localStorage.getItem("token");
 export const setToken = (t) => localStorage.setItem("token", t);
 export const clearToken = () => localStorage.removeItem("token");
 
-export async function api(path, { method = "GET", body, form } = {}) {
+export async function api(path, { method = "GET", body, form, signal } = {}) {
   const headers = {};
   const token = getToken();
   if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -17,7 +17,7 @@ export async function api(path, { method = "GET", body, form } = {}) {
     payload = JSON.stringify(body);
   }
 
-  const res = await fetch(`${API_URL}${path}`, { method, headers, body: payload });
+  const res = await fetch(`${API_URL}${path}`, { method, headers, signal, body: payload });
 
   if (!res.ok) {
     let message = "Something went wrong";

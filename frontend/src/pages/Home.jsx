@@ -1,10 +1,11 @@
 import { Navigate } from "react-router-dom";
-import { useAuth } from "../AuthContext";
+import { useAuth } from "../auth/session";
+import Landing from "./Landing";
 
 export default function Home() {
-  const { user } = useAuth();
-  if (user.role === "donor") return <Navigate to="/donor" replace />;
-  if (user.role === "ngo") return <Navigate to="/ngo" replace />;
-  if (user.role === "admin") return <Navigate to="/admin" replace />;
-  return <Navigate to="/login" replace />;
+  const { user, loading } = useAuth();
+  if (loading) return <p className="p-6" role="status">Checking your session...</p>;
+  if (!user) return <Landing />;
+  const routes = { donor: "/donor", ngo: "/ngo", admin: "/admin" };
+  return <Navigate to={routes[user.role] || "/login"} replace />;
 }

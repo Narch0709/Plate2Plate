@@ -1,23 +1,110 @@
 @import "tailwindcss";
+@import "./styles/workspace.css";
+@import "./styles/roles.css";
 
 @theme {
-  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
-  --font-serif: "Source Serif 4", Georgia, serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-
-  --color-ink: #1c1917;
-  --color-muted: #6b645b;
-  --color-paper: #faf7f2;
-  --color-line: #e2dcd0;
-  --color-brand: #0e5a46;
-  --color-brand-dark: #0a4636;
-  --color-accent: #c2410c;
-  --color-danger: #b42318;
+  --font-sans: "Manrope Variable",system-ui,sans-serif;
+  --font-mono: "IBM Plex Mono",monospace;
+  --color-ink:#20243A;
+  --color-paper:#F8F9FC;
+  --color-line:#DFE3EF;
+  --color-muted:#5F667F;
+  --color-brand:#5458CA;
+  --color-brand-dark:#393E9E;
+  --color-accent:#6C70E8;
+  --color-lavender:#E9E8FF;
+  --color-danger:#A53549;
 }
+:root {
+  --violet:#6C70E8;
+  --mist:#F0F2F8;
+  --slate:#5F667F;
+  --secondary:#72788C;
+  --ice:#DCEBFA;
+  --lavender:#E9E8FF;
+  --success:#3A9B85;
+  --warning:#E9C66B;
+  --error:#DB777D;
+}
+body {background:var(--color-paper);color:var(--color-ink);font-weight:500;-webkit-font-smoothing:antialiased}
+:where(button,summary,select) {cursor:pointer}
+:where(a,button,input,select,textarea,summary) {transition:background-color .16s,color .16s,border-color .16s,box-shadow .16s,transform .16s}
+:disabled {cursor:not-allowed;opacity:.58}
+:focus-visible, .workspace main :focus-visible {outline:3px solid #4648B4;outline-offset:3px}
+.brandmark {display:inline-flex;align-items:center;gap:9px;font-size:22px;letter-spacing:-.06em;font-weight:800;color:var(--color-ink);white-space:nowrap}
+.brandmark img {width:1.55em;height:auto}
+.auth-page {display:grid;grid-template-columns:1fr 1fr;min-height:100dvh;background:white;padding:22px}
 
-body {
-  margin: 0;
-  background: var(--color-paper);
-  color: var(--color-ink);
-  -webkit-font-smoothing: antialiased;
+/* https://www.pexels.com/photo/close-up-of-cheesy-pizza-slice-being-lifted-29173091/ */
+.auth-art {--meal-photo:url("./assets/pizza.jpg");display:flex;flex-direction:column;align-items:start;justify-content:space-between;padding:clamp(28px,3vw,52px);border-radius:22px}
+.auth-art a {display:flex;border-radius:14px}
+@media (min-width:901px) {
+  .auth-art {
+    min-height:520px;
+    background:linear-gradient(0deg,rgba(12,18,38,.91),rgba(12,18,38,.60) 24%,transparent 57%),
+      var(--meal-photo) center 77% / cover no-repeat #20243a;
+  }
+  .auth-art a {padding:10px 16px 10px 10px;background:white}
+  .auth-art h2 {font-size:clamp(44px,min(4.7vw,7.5vh),76px);line-height:1.06;color:white;font-weight:800;letter-spacing:-.055em}
+}
+.auth-panel {margin:auto;width:min(84%,430px);padding-block:36px}
+.auth-panel h1,.pending h1 {font-size:34px;letter-spacing:-.045em;font-weight:800}
+.pending {margin:10vh auto;width:min(90%,530px);padding:42px;background:white;border-radius:18px}
+.auth-panel input:not([type=radio]),.auth-panel select,.workspace :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select),.control {
+  background:white;color:var(--color-ink);font-size:14px;font-weight:550;line-height:1.5;width:100%;min-width:0;
+  padding:11px 13px;border:1px solid #CFD4E3;border-radius:9px;margin-top:6px;display:block;
+}
+.workspace :is(input,textarea,select):focus,.auth-panel input:focus {border-color:var(--violet);box-shadow:0 0 0 3px var(--lavender)}
+input[type=checkbox] {accent-color:var(--color-brand);width:17px;height:17px;flex:none}
+.workspace label,.workspace legend,.auth-panel label {font-size:13px;letter-spacing:0;text-transform:none;font-weight:700;color:#414861}
+.workspace fieldset {min-width:0}
+.workspace :is(button,a).bg-brand,.action-btn,.secondary,.auth-panel button.bg-brand,.pending .bg-brand {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--color-brand);color:#fff;
+  border-radius:9px;padding:11px 17px;font-weight:750;font-size:14px;line-height:1.4;text-align:center;box-shadow:none;
+}
+.workspace :is(button,a).bg-brand:hover,.action-btn:hover,.auth-panel button.bg-brand:hover {background:var(--color-brand-dark)}
+.secondary {background:white;color:var(--color-ink);border:1px solid var(--color-line)}
+.secondary:hover {background:var(--mist)}
+.destructive {background:var(--color-danger)}
+.workspace dialog {border-radius:16px;color:var(--color-ink);max-width:min(94vw,580px);box-shadow:0 16px 64px #20243a22}
+.workspace dialog::backdrop {background:#20243a66}
+.confirm {width:min(410px,90vw);background:white;padding:26px}
+.confirm p {margin:10px 0 26px;color:var(--slate)}
+.notice,[role=alert] {display:flex;align-items:center;gap:10px;background:#E5F5F2;color:#206857;border-radius:10px;padding:12px 16px;font-size:14px}
+.notice button {margin-left:auto}
+[role=alert] {color:var(--color-danger);background:#fff0f2;border-left:3px solid var(--error)}
+.empty {padding:36px 16px;text-align:center;background:white;border-radius:12px;color:var(--slate);font-size:14px}
+.empty h3 {color:var(--color-ink);margin:10px 0 5px;font-size:18px;font-weight:750}
+.parcel {position:relative;width:110px;margin:auto;color:var(--color-brand)}
+.parcel .lucide {position:absolute;inset:14px auto auto 37px}
+.loading-bar,.skeleton {display:block;background:#e7eaf5;border-radius:8px;width:70%;height:1em;margin:8px 0}
+.skeleton {width:100%;height:8rem;padding:24px;color:var(--slate)}
+@keyframes enter {from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes pulse-soft {to{opacity:.55}}
+@keyframes advance {from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:no-preference){
+ .desk main,.auth-panel,.workspace dialog[open],details[open]>:not(summary),.notice,.status-chip,.market-list article {animation:enter .22s ease-out}
+ .loading-bar,.skeleton {animation:pulse-soft 1.1s ease-in-out infinite alternate}
+ .progress-line {transform-origin:top;animation:advance .3s ease-out}
+ :is(.action-btn,.action,button.bg-brand):enabled:hover,.landing .action:hover {transform:translateY(-2px)}
+ button:enabled:active {transform:scale(.98)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:900px){
+ .auth-page {display:block;padding:0}
+ .auth-art {padding:26px 6%;border-radius:0;background:var(--meal-photo) center 60% / cover no-repeat var(--mist)}
+ .auth-art a {padding:7px 12px 7px 7px;background:white}
+ .auth-art h2 {display:none}
+ .auth-panel {padding-top:22px}
+ .auth-panel {width:min(88%,440px)}
+}
+@media(max-width:650px){
+ .workspace :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea),.auth-panel input:not([type=radio]) {font-size:16px}
+ .brandmark {font-size:19px}
+}
+@media print{
+ body:has(dialog[open]) *{visibility:hidden}
+ body dialog[open],body dialog[open] *{visibility:visible}
+ body dialog[open] button{display:none}
+ body dialog[open]{position:absolute;inset:0;overflow:visible;max-height:none}
 }

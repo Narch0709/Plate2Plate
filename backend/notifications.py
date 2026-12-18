@@ -14,13 +14,13 @@ SMTP_PASS = os.getenv("SMTP_PASS")
 FROM_EMAIL = os.getenv("FROM_EMAIL", "notifications@plate2plate.org")
 
 
-def send_email(to_email: str, subject: str, html_content: str, text_content: str | None = None) -> bool:
+def send_email(to_email: str, subject: str, html_content: str, text_content: str | None = None, *, sensitive: bool = False) -> bool:
     """Send an email via SMTP if configured, or record in notification_log as fallback."""
     entry = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "to": to_email,
-        "subject": subject,
-        "preview": text_content or html_content[:150],
+        "subject": "Plate2Plate handover code" if sensitive else subject,
+        "preview": "[redacted]" if sensitive else (text_content or html_content[:150]),
         "sent_via": "smtp" if SMTP_HOST and SMTP_USER else "simulated",
     }
     notification_log.insert(0, entry)
@@ -28,8 +28,7 @@ def send_email(to_email: str, subject: str, html_content: str, text_content: str
         notification_log.pop()
 
     if not (SMTP_HOST and SMTP_USER and SMTP_PASS):
-        # Demo / dev mode fallback: log to console
-        print(f"[Plate2Plate Notification -> {to_email}] {subject}\n{text_content or html_content}")
+        print("Email delivery disabled. Notification recorded.")
         return True
 
     try:
@@ -48,12 +47,12 @@ def send_email(to_email: str, subject: str, html_content: str, text_content: str
             server.send_message(msg)
         return True
     except Exception as e:
-        print(f"Failed to send email to {to_email}: {e}")
+        print(f"Email delivery failed ({type(e).__name__})")
         return False
 
 
 def send_otp_notification(to_email: str, recipient_name: str, otp: str, listing_title: str):
-    subject = f"Plate2Plate Handover Code: {otp}"
+    subject = "Plate2Plate handover code"
     text = (
         f"Hello {recipient_name},\n\n"
         f"Your secure handover code for pickup '{listing_title}' is:\n\n"
@@ -74,7 +73,7 @@ def send_otp_notification(to_email: str, recipient_name: str, otp: str, listing_
       </p>
     </div>
     """
-    send_email(to_email, subject, html, text)
+    send_email(to_email, subject, html, text, sensitive=True)
 
 
 def send_claim_notification(to_donor_email: str, donor_name: str, listing_title: str, ngo_name: str):

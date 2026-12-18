@@ -1,62 +1,52 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "../AuthContext";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Building2, HandHeart, ShieldCheck } from "lucide-react";
+import Icon from "../components/Icon";
 import Brand from "../components/Brand";
+import { useAuth } from "../auth/session";
 
-const field =
-  "mt-1 w-full rounded-md border border-line bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand";
-const label = "block text-[11px] font-semibold uppercase tracking-wider text-muted";
-
-const ROLES = [
-  { value: "donor", title: "Donor Partner", text: "Hotel, caterer, bakery or banquet hall" },
-  { value: "ngo", title: "Verified NGO", text: "Community shelter, food bank or charity" },
+const roles = [
+  ["donor", "Food donor", Building2],
+  ["ngo", "NGO", HandHeart],
 ];
 
+function Field({ label, ...props }) {
+  return (
+    <label className="block text-sm font-semibold">
+      {label}
+      <input className="mt-1.5 block w-full rounded-md border border-line bg-white px-3 py-2.5 text-base font-normal" {...props} />
+    </label>
+  );
+}
+
 export default function Login() {
-  const { login, register } = useAuth();
-  const navigate = useNavigate();
-  const [mode, setMode] = useState("login");
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    password: "",
-    role: "donor",
-    org_name: "",
-    address: "",
-  });
-  const [error, setError] = useState("");
+  const { login, register, user, loading } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const role = params.get("role");
+  const joining = roles.some(([id]) => id === role);
+  const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  if (loading) return <p role="status" className="p-6">Checking your session...</p>;
+  if (user) return <Navigate to="/" replace />;
 
-  async function submit(e) {
-    e.preventDefault();
+  async function submit(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
     setError("");
     setBusy(true);
     try {
-      if (mode === "login") {
-        await login(form.email, form.password);
+      const password = fields.get("password");
+      if (joining) {
+        const name = fields.get("name").trim();
+        const org = fields.get("organisation").trim();
+        if (name.length < 2) throw new Error("Enter at least two characters for your name.");
+        if (role === "ngo" && !org) throw new Error("Enter your NGO name.");
+        await register({ role, name, email: email.trim(), password, org_name: org || null, address: null });
       } else {
-        await register({
-          ...form,
-          org_name: form.org_name || null,
-          address: form.address || null,
-        });
+        await login(email.trim(), password);
       }
-      navigate("/");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function quickLogin(email, password) {
-    setError("");
-    setBusy(true);
-    try {
-      await login(email, password);
-      navigate("/");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -65,236 +55,56 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-[#fbfaf8] flex flex-col justify-center">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Left Hero Column on Laptop / Desktop (Hidden on small screens) */}
-          <div className="hidden lg:flex lg:col-span-6 flex-col justify-between pr-6">
-            <div>
-              <Brand className="text-3xl" />
-              <p className="mt-2 text-sm text-muted">
-                Hospitality surplus food routed in real-time to verified community kitchens.
-              </p>
-
-              <h2 className="mt-8 font-serif text-3xl xl:text-4xl font-bold tracking-tight text-ink leading-tight">
-                No good food should go to waste while shelters need nourishment.
-              </h2>
-              <p className="mt-4 text-sm text-muted leading-relaxed">
-                Plate2Plate automates food donations with real-time GPS tracking, secure OTP handovers, AI surplus estimation, and peer NGO-to-NGO transfers.
-              </p>
-            </div>
-
-            {/* Visual Hero Card with Real Food Image */}
-            <div className="mt-8 relative rounded-xl overflow-hidden border border-line shadow-md">
-              <img
-                src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1000&q=80"
-                alt="Hospitality banquet spread"
-                className="h-64 w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-5 flex flex-col justify-end text-white">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-                  Zero Food Waste Mission
-                </span>
-                <p className="font-serif text-lg font-semibold mt-1">
-                  Over 300+ meals diverted from landfills across Chennai this week.
-                </p>
-                <div className="mt-3 flex items-center gap-4 text-xs font-mono text-gray-300">
-                  <span>✓ 100% Verified NGOs</span>
-                  <span>✓ Live Driver Map</span>
-                  <span>✓ Handover OTP</span>
+    <main className="auth-page">
+      <aside className="auth-art">
+        <Link to="/"><Brand/></Link>
+        <h2>Good food.<br/>Right place.<br/>Right time.</h2>
+      </aside>
+      <section className="auth-panel">
+        <Link className="inline-flex items-center gap-2 font-semibold text-sm" to="/"><Icon glyph={ArrowLeft} /> Back to Plate2Plate</Link>
+        <h1 className="mt-8 text-4xl font-semibold">{joining ? "Create your account" : "Welcome back"}</h1>
+        <p className="mt-2 text-muted">{joining ? "Already registered?" : "New to Plate2Plate?"}{" "}
+          <Link className="font-semibold underline text-brand" onClick={() => setError("")} to={joining ? "/login" : "/login?role=donor"}>
+            {joining ? "Log in" : "Create an account"}
+          </Link>
+        </p>
+        <form onSubmit={submit} className="mt-7" aria-busy={busy}>
+          <fieldset disabled={busy} className="space-y-4">
+            {joining && <>
+              <fieldset>
+                <legend className="mb-2 text-sm font-semibold">Account type</legend>
+                <div className="grid grid-cols-2 gap-3">
+                  {roles.map(([value, title, glyph]) => (
+                    <label key={value} className="flex items-center gap-2 cursor-pointer rounded-md border border-line p-3 text-sm font-semibold has-checked:border-brand has-checked:bg-lavender focus-within:ring-2">
+                      <input type="radio" className="sr-only" name="role" value={value} checked={value === role}
+                        onChange={() => { setParams({ role: value }, { replace: true }); setError(""); }} />
+                      <Icon glyph={glyph} />{title}
+                    </label>
+                  ))}
                 </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Form Column: Works on Mobile & Laptop */}
-          <div className="lg:col-span-6 max-w-md mx-auto w-full">
-            <div className="rounded-xl border border-line bg-white p-6 sm:p-8 shadow-xs">
-              <div className="lg:hidden mb-6 text-center">
-                <Brand className="text-2xl" />
-                <p className="mt-1 text-xs text-muted">Surplus food, routed to NGOs that need it.</p>
-              </div>
-
-              {/* One-Tap Demo Logins */}
-              <div className="rounded-lg border border-brand/30 bg-paper p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-brand">
-                    ⚡ One-Tap Demo Logins
-                  </span>
-                  <span className="text-[10px] rounded bg-white px-1.5 py-0.5 text-muted border border-line">
-                    Interview Mode
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-muted">
-                  Instant sign in with pre-seeded data, active pickups & reviews:
-                </p>
-
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => quickLogin("donor@demo.com", "DemoPass123!")}
-                    className="rounded-md border border-brand bg-white py-2 text-xs font-bold text-brand hover:bg-brand hover:text-white transition-all shadow-xs"
-                  >
-                    🏨 Donor
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => quickLogin("ngo@demo.com", "DemoPass123!")}
-                    className="rounded-md border border-brand bg-white py-2 text-xs font-bold text-brand hover:bg-brand hover:text-white transition-all shadow-xs"
-                  >
-                    🚚 NGO
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => quickLogin("admin@demo.com", "DemoPass123!")}
-                    className="rounded-md border border-brand bg-white py-2 text-xs font-bold text-brand hover:bg-brand hover:text-white transition-all shadow-xs"
-                  >
-                    🛡️ Admin
-                  </button>
-                </div>
-
-                <div className="mt-2.5 flex items-center justify-between border-t border-line/60 pt-2 text-[11px]">
-                  <span className="text-muted">Other roles:</span>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => quickLogin("hope@demo.com", "DemoPass123!")}
-                      className="text-brand hover:underline font-semibold"
-                    >
-                      Partner NGO (Transfers)
-                    </button>
-                    <span className="text-muted">·</span>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => quickLogin("newngo@demo.com", "DemoPass123!")}
-                      className="text-accent hover:underline font-semibold"
-                    >
-                      Pending NGO
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Mode Toggle Header */}
-              <div className="mt-6 flex border-b border-line text-sm font-semibold">
-                <button
-                  type="button"
-                  onClick={() => setMode("login")}
-                  className={`pb-2.5 px-2 border-b-2 transition-colors ${
-                    mode === "login" ? "border-brand text-brand" : "border-transparent text-muted"
-                  }`}
-                >
-                  Log In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMode("register")}
-                  className={`pb-2.5 px-2 ml-4 border-b-2 transition-colors ${
-                    mode === "register" ? "border-brand text-brand" : "border-transparent text-muted"
-                  }`}
-                >
-                  Create Account
-                </button>
-              </div>
-
-              {/* Login / Register Form */}
-              <form onSubmit={submit} className="mt-5 space-y-4">
-                {mode === "register" && (
-                  <>
-                    <fieldset>
-                      <legend className={label}>Registering as</legend>
-                      <div className="mt-1 grid grid-cols-2 gap-2">
-                        {ROLES.map((r) => (
-                          <label
-                            key={r.value}
-                            className={`flex flex-col rounded-md border p-2.5 cursor-pointer transition-all ${
-                              form.role === r.value
-                                ? "border-brand bg-paper ring-1 ring-brand"
-                                : "border-line bg-white hover:border-gray-300"
-                            }`}
-                          >
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="radio"
-                                name="role"
-                                value={r.value}
-                                checked={form.role === r.value}
-                                onChange={set("role")}
-                                className="accent-brand"
-                              />
-                              <span className="text-xs font-bold text-ink">{r.title}</span>
-                            </div>
-                            <span className="text-[10px] text-muted mt-1">{r.text}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </fieldset>
-
-                    <div>
-                      <label className={label}>Full Name</label>
-                      <input className={field} value={form.name} onChange={set("name")} required />
-                    </div>
-
-                    <div>
-                      <label className={label}>
-                        {form.role === "ngo" ? "NGO / Trust Name" : "Organisation / Hotel (optional)"}
-                      </label>
-                      <input
-                        className={field}
-                        value={form.org_name}
-                        onChange={set("org_name")}
-                        required={form.role === "ngo"}
-                      />
-                    </div>
-                  </>
-                )}
-
-                <div>
-                  <label className={label}>Email Address</label>
-                  <input
-                    type="email"
-                    className={field}
-                    placeholder="name@company.com"
-                    value={form.email}
-                    onChange={set("email")}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className={label}>Password</label>
-                  <input
-                    type="password"
-                    className={field}
-                    value={form.password}
-                    onChange={set("password")}
-                    required
-                  />
-                </div>
-
-                {error && (
-                  <div className="rounded border-l-4 border-danger bg-red-50 p-2.5 text-xs text-danger">
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="w-full rounded-md bg-brand py-2.5 text-sm font-bold text-white hover:bg-brand-dark transition-all disabled:opacity-50 shadow-xs"
-                >
-                  {busy ? "Signing in…" : mode === "login" ? "Log In" : "Register Account"}
-                </button>
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+              </fieldset>
+              {role === "ngo" && <p className="text-sm"><Icon glyph={ShieldCheck} /> An administrator must approve your NGO before you can claim food.</p>}
+              <Field name="name" label="Full name" autoComplete="name" required minLength={2} maxLength={100} />
+              <Field name="organisation" label={role === "ngo" ? "NGO name" : "Organisation (optional)"} autoComplete="organization" required={role === "ngo"} />
+            </>}
+            <Field label="Email address" type="email" name="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
+            <Field label={joining ? "Password (8 to 128 characters)" : "Password"} type="password" name="password"
+              autoComplete={joining ? "new-password" : "current-password"} required minLength={joining ? 8 : undefined} maxLength={joining ? 128 : undefined} />
+            {error && <p className="text-danger text-sm" role="alert">{error}</p>}
+            <button className="flex w-full items-center justify-center gap-2 rounded-md bg-brand px-4 py-3 text-white font-semibold hover:bg-brand-dark disabled:opacity-60">
+              {busy ? "Please wait..." : joining ? "Create account" : "Log in"} <Icon glyph={ArrowRight} />
+            </button>
+          </fieldset>
+        </form>
+        {import.meta.env.DEV && !joining && (
+          <label className="block mt-8 text-sm">Local demo account
+            <select className="block mt-2 w-full border border-line p-2" value="" onChange={e => setEmail(e.target.value)}>
+              <option disabled value="">Choose an email and enter the demo password</option>
+              {["donor", "ngo", "admin", "hope", "newngo"].map(name => <option key={name}>{name}@demo.com</option>)}
+            </select>
+          </label>
+        )}
+      </section>
+    </main>
   );
 }

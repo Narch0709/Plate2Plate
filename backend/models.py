@@ -17,6 +17,8 @@ class User(Base):
     address: Mapped[str | None] = mapped_column(String(300))
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
+    capacity: Mapped[int | None] = mapped_column(Integer)
+    food_preference: Mapped[str | None] = mapped_column(String(50))
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -33,6 +35,9 @@ class FoodListing(Base):
     address: Mapped[str] = mapped_column(String(300))
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
+    quantity: Mapped[str | None] = mapped_column(String(80))
+    storage: Mapped[str | None] = mapped_column(String(200))
+    safety: Mapped[str | None] = mapped_column(String(500))
     prepared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     safe_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -48,6 +53,7 @@ class Claim(Base):
     listing_id: Mapped[int] = mapped_column(ForeignKey("food_listings.id"))
     ngo_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     status: Mapped[str] = mapped_column(String(20), default="active")  # active, cancelled, completed
+    volunteer: Mapped[str | None] = mapped_column(String(100))
     otp_hash: Mapped[str | None] = mapped_column(String(255))
     otp_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     otp_attempts: Mapped[int] = mapped_column(Integer, default=0)

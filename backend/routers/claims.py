@@ -4,7 +4,8 @@ from datetime import datetime, timedelta, timezone
 
 from notifications import send_otp_notification, send_claim_notification
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
+from schemas import as_utc
 from sqlalchemy.orm import Session
 from geo import eta_minutes, haversine_km
 
@@ -96,8 +97,16 @@ def claim_listing(
         raise HTTPException(status_code=404, detail="Listing not found")
     if listing.status != "available":
         raise HTTPException(status_code=409, detail="This food was already claimed or is no longer available")
-    if listing.safe_until <= now():
+    if as_utc(listing.safe_until) <= now():
         raise HTTPException(status_code=400, detail="This food is past its safe-until time")
+
+    # Keep the row lock and guard the write on engines without FOR UPDATE.
+    changed = db.execute(update(FoodListing).where(
+        FoodListing.id == listing_id, FoodListing.status == "available",
+        FoodListing.safe_until > now()
+    ).values(status="claimed").execution_options(synchronize_session=False))
+    if changed.rowcount != 1:
+        raise HTTPException(409, "The pickup window closed or this food was claimed")
 
     claim = Claim(listing_id=listing.id, ngo_id=ngo.id)
     db.add(claim)
@@ -167,7 +176,7 @@ def verify_pickup(
     listing = db.get(FoodListing, claim.listing_id)
     if claim.status != "active" or listing.status != "in_transit":
         raise HTTPException(status_code=400, detail="Start the pickup first")
-    if not claim.otp_hash or not claim.otp_expires_at or claim.otp_expires_at < now():
+    if not claim.otp_hash or not claim.otp_expires_at or as_utc(claim.otp_expires_at) <= now():
         raise HTTPException(status_code=400, detail="No valid code. Ask the donor to generate a new one")
     if claim.otp_attempts >= MAX_OTP_ATTEMPTS:
         raise HTTPException(status_code=429, detail="Too many wrong attempts. Ask the donor for a new code")
@@ -217,7 +226,7 @@ def cancel_claim(
     claim.otp_hash = None
     claim.otp_expires_at = None
     # Put the food back for other NGOs, unless it has expired meanwhile
-    new_status = "available" if listing.safe_until > now() else "expired"
+    new_status = "available" if as_utc(listing.safe_until) > now() else "expired"
     log_event(db, listing, ngo, new_status, note=f"Claim cancelled: {claim.cancel_reason}")
     db.commit()
     db.refresh(claim)

@@ -1,6 +1,15 @@
-from typing import Literal
-from pydantic import BaseModel, EmailStr, Field
-from datetime import datetime
+from typing import Annotated, Literal
+from pydantic import AfterValidator, BaseModel, EmailStr, Field
+from datetime import datetime, timezone
+
+
+def as_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+Timestamp = Annotated[datetime, AfterValidator(as_utc)]
 
 
 class UserCreate(BaseModel):
@@ -37,7 +46,14 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
 
-class ListingCreate(BaseModel):
+class ListingDetails(BaseModel):
+    quantity: str | None = Field(default=None, max_length=80)
+    storage: str | None = Field(default=None, max_length=200)
+    safety: str | None = Field(default=None, max_length=500)
+    prepared_at: Timestamp | None = None
+
+
+class ListingCreate(ListingDetails):
     title: str = Field(min_length=2, max_length=150)
     food_type: str = Field(max_length=50)
     description: str | None = None
@@ -45,12 +61,11 @@ class ListingCreate(BaseModel):
     address: str = Field(max_length=300)
     latitude: float | None = None
     longitude: float | None = None
-    prepared_at: datetime | None = None
-    safe_until: datetime
+    safe_until: Timestamp
     image_url: str | None = None
 
 
-class ListingOut(BaseModel):
+class ListingOut(ListingDetails):
     id: int
     donor_id: int
     donor: PartyPublic
@@ -61,15 +76,16 @@ class ListingOut(BaseModel):
     address: str
     latitude: float | None
     longitude: float | None
-    safe_until: datetime
+    safe_until: Timestamp
     status: str
     image_url: str | None = None
-    created_at: datetime
+    created_at: Timestamp
 
     model_config = {"from_attributes": True}
 
 
 class ClaimOut(BaseModel):
+    volunteer: str | None = None
     id: int
     listing_id: int
     ngo_id: int
@@ -77,9 +93,9 @@ class ClaimOut(BaseModel):
     ngo: PartyPublic
     status: str
     cancel_reason: str | None
-    claimed_at: datetime
-    picked_up_at: datetime | None
-    delivered_at: datetime | None
+    claimed_at: Timestamp
+    picked_up_at: Timestamp | None
+    delivered_at: Timestamp | None
 
     model_config = {"from_attributes": True}
 
@@ -90,7 +106,7 @@ class OtpVerify(BaseModel):
 
 class OtpOut(BaseModel):
     otp: str
-    expires_at: datetime
+    expires_at: Timestamp
 
 class NgoPublic(BaseModel):
     id: int
@@ -124,7 +140,7 @@ class TransferOut(BaseModel):
     quantity_servings: int
     status: str
     note: str | None
-    created_at: datetime
+    created_at: Timestamp
 
     model_config = {"from_attributes": True}
 
@@ -142,6 +158,6 @@ class TrackOut(BaseModel):
     pickup_longitude: float | None
     ngo_latitude: float | None
     ngo_longitude: float | None
-    last_update: datetime | None
+    last_update: Timestamp | None
     distance_km: float | None
     eta_minutes: int | None

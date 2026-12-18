@@ -7,13 +7,9 @@ from sqlalchemy.orm import Session
 from database import get_db
 from deps import require_role
 from models import Claim, FoodListing, StatusEvent, User
-from schemas import ListingCreate, ListingOut
+from schemas import ListingCreate, ListingOut, as_utc
 
 router = APIRouter(prefix="/listings", tags=["listings"])
-
-
-def as_utc(dt: datetime) -> datetime:
-    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
 
 
 @router.post("", response_model=ListingOut, status_code=201)
@@ -26,7 +22,12 @@ def create_listing(
     if safe_until <= datetime.now(timezone.utc):
         raise HTTPException(status_code=400, detail="safe_until must be in the future")
 
+    if data.prepared_at and (as_utc(data.prepared_at) > datetime.now(timezone.utc) or as_utc(data.prepared_at) >= safe_until):
+        raise HTTPException(400, "Preparation must be in the past and before expiry")
+    if not data.address.strip() or len(data.title.strip()) < 2:
+        raise HTTPException(400, "Enter a food name and pickup address")
     listing = FoodListing(
+        quantity=data.quantity, storage=data.storage, safety=data.safety,
         donor_id=donor.id,
         title=data.title,
         food_type=data.food_type,
