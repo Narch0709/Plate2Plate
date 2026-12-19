@@ -67,7 +67,7 @@ def assign(claim_id: int, data: Assignment, db: Session = Depends(get_db), ngo: 
 @router.get("/admin/activity")
 def activity(before: int | None = None, db: Session = Depends(get_db), admin: User = Depends(require_role("admin"))):
     stmt = select(StatusEvent.id, StatusEvent.entity_type, StatusEvent.entity_id,
-                  StatusEvent.status, StatusEvent.created_at, StatusEvent.actor_id, User.name.label("actor")
+                  StatusEvent.status, StatusEvent.note, StatusEvent.created_at, StatusEvent.actor_id, User.name.label("actor")
                   ).outerjoin(User, StatusEvent.actor_id == User.id)
     if before is not None:
         stmt = stmt.where(StatusEvent.id < before)

@@ -163,7 +163,7 @@ export default function PostFood() {
 
             <FoodSafety />
             {error && (
-              <div role="alert" className="rounded border-l-4 border-danger bg-[#fff0f2] p-3 text-xs text-danger">
+              <div role="alert" className="rounded border-l-4 border-danger bg-blush p-3 text-xs text-danger">
                 {error}
               </div>
             )}
@@ -171,7 +171,7 @@ export default function PostFood() {
             <div className="pt-2">
               <button
                 type="submit"
-                disabled={busy || locating}
+                aria-busy={busy || locating} disabled={busy || locating}
                 className="w-full rounded-md bg-brand py-3 text-sm font-bold text-white hover:bg-brand-dark transition-all disabled:opacity-50 shadow-md"
               >
                 {busy ? "Publishing…" : <><Icon glyph={Send} /> Publish donation</>}

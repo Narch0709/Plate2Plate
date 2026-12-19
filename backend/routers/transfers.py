@@ -45,7 +45,7 @@ def load_transfer(db: Session, transfer_id: int, me: User) -> NgoTransfer:
 
 @router.get("/ngos", response_model=list[NgoPublic])
 def other_ngos(db: Session = Depends(get_db), me: User = Depends(verified_ngo)):
-    stmt = select(User).where(User.role == "ngo", User.is_verified.is_(True), User.id != me.id)
+    stmt = select(User).where(User.role == "ngo", User.is_verified.is_(True), User.disabled == 0, User.id != me.id)
     return db.scalars(stmt).all()
 
 
@@ -64,7 +64,7 @@ def create_transfer(data: TransferCreate, db: Session = Depends(get_db), me: Use
     if data.other_ngo_id == me.id:
         raise HTTPException(status_code=400, detail="You can't make a transfer with your own NGO")
     other = db.get(User, data.other_ngo_id)
-    if not other or other.role != "ngo" or not other.is_verified:
+    if not other or other.role != "ngo" or not other.is_verified or other.disabled:
         raise HTTPException(status_code=404, detail="NGO not found")
 
     # offer: I supply them. request: they supply me.

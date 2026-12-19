@@ -81,6 +81,10 @@ export default function Landing() {
       <main id="main">
         <Hero />
         <ImpactBand />
+        <section id="about" className="wrap py-12 grid gap-5 md:grid-cols-2">
+          <h2 className="text-3xl font-bold">About Plate2Plate</h2>
+          <p className="leading-7 text-muted">We connect local kitchens with organisations that distribute meals. Both partners apply for review before sharing food. From the first listing to delivery, each team can follow the same pickup and see the servings it helped rescue.</p>
+        </section>
         <RescueSteps />
         <Join />
         <section className="wrap trust" id="trust">
@@ -93,7 +97,7 @@ export default function Landing() {
       </main>
       <footer><div className="wrap mast">
         <Wordmark />
-        <nav aria-label="Footer"><a href="#process">How it works</a><a href="#join">Register</a><Link to="/login">Log in</Link></nav>
+        <nav aria-label="Footer"><a href="#about">About</a><a href="#process">How it works</a><a href="#join">Register</a><Link to="/login">Log in</Link></nav>
         <a href="#top">Back to top <Icon glyph={ArrowUp} /></a>
       </div></footer>
     </div>

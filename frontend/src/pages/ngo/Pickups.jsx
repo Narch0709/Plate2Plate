@@ -76,7 +76,7 @@ export default function Pickups() {
         </p>
       </div>
 
-      {error && <p className="rounded border-l-4 border-danger bg-[#fff0f2] p-3 text-xs text-danger">{error}</p>}
+      {error && <p className="rounded border-l-4 border-danger bg-blush p-3 text-xs text-danger">{error}</p>}
       <Notice key={notice}>{notice}</Notice>
       {claims === null && !error && <p className="skeleton" role="status">Loading your pickups…</p>}
 
@@ -96,7 +96,7 @@ export default function Pickups() {
         <div className="pt-6 border-t border-line space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Pickup history</h2>
           {ratingMsg && (
-            <p className="rounded bg-[#e5f5f2] border border-[#b7ded4] p-2.5 text-xs font-semibold text-[#206857]">
+            <p className="rounded bg-meadow border border-sage p-2.5 text-xs font-semibold text-brand-dark">
               {ratingMsg}
             </p>
           )}

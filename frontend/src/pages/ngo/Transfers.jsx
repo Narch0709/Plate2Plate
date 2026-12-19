@@ -278,7 +278,7 @@ export default function Transfers() {
                         <button
                           onClick={() => act(t.id, "respond", { accept: false })}
                           disabled={busy}
-                          className="rounded-md border border-line px-3 py-1.5 text-xs font-semibold text-danger hover:bg-[#fff0f2]"
+                          className="rounded-md border border-line px-3 py-1.5 text-xs font-semibold text-danger hover:bg-blush"
                         >
                           <Icon glyph={X} /> Decline
                         </button>

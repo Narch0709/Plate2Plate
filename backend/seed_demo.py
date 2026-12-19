@@ -5,7 +5,7 @@ from models import Claim, FoodListing, NgoTransfer, Rating, StatusEvent, User
 from security import hash_password
 
 
-def seed_demo_data():
+def seed_demo_data(password):
     db = SessionLocal()
     try:
         now = datetime.now(timezone.utc)
@@ -17,7 +17,7 @@ def seed_demo_data():
                 u = User(
                     name=name,
                     email=email.lower(),
-                    password_hash=hash_password("DemoPass123!"),
+                    password_hash=hash_password(password),
                     role=role,
                     org_name=org_name,
                     phone="+91 98765 43210",
@@ -29,7 +29,7 @@ def seed_demo_data():
                 db.add(u)
                 db.flush()
             else:
-                u.password_hash = hash_password("DemoPass123!")
+                u.password_hash = hash_password(password)
                 u.is_verified = is_verified
                 u.latitude = lat
                 u.longitude = lng
@@ -224,4 +224,5 @@ def seed_demo_data():
 
 
 if __name__ == "__main__":
-    seed_demo_data()
+    import os
+    seed_demo_data(os.environ["DEMO_PASSWORD"])

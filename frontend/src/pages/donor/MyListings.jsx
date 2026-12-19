@@ -94,7 +94,7 @@ export default function MyListings() {
       </header>
       {removing && <Confirm title="Cancel donation?" description={removing.title+" will be withdrawn from pickup."} close={()=>setRemoving(null)} accept={()=>cancel(removing.id)}/>}
       {error && (
-        <div role="alert" className="rounded-md border-l-4 border-danger bg-[#fff0f2] p-3 text-xs sm:text-sm text-danger">
+        <div role="alert" className="rounded-md border-l-4 border-danger bg-blush p-3 text-xs sm:text-sm text-danger">
           {error}
         </div>
       )}

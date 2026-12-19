@@ -116,7 +116,7 @@ def rank_ngos_for_listing(db: Session, listing: FoodListing) -> list[dict]:
     - Response reliability score
     """
     ngos = db.scalars(
-        select(User).where(User.role == "ngo", User.is_verified.is_(True))
+        select(User).where(User.role == "ngo", User.is_verified.is_(True), User.disabled == 0)
     ).all()
 
     if not ngos:

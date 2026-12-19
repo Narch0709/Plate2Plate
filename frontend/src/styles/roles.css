@@ -1,7 +1,7 @@
 .page-head {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .assumption {font-size:12px;color:var(--slate);margin-top:-12px}
-.donor .metrics {background:var(--lavender)}
-.donor .metrics>div {border-color:#cfd0ef}
+.donor .metrics {background:var(--mint)}
+.donor .metrics>div {border-color:#A8C3AA}
 .ledger {background:white;border-radius:16px}
 .donation {padding:22px 26px}
 .donation+.donation {border-top:1px solid var(--color-line)}
@@ -18,7 +18,7 @@
 .handover>p {grid-column:1/-1;margin:0}
 .handover>div:has(.timeline) {grid-column:1;grid-row:span 3}
 .handover .otp-box {grid-column:2}
-.otp-box {background:var(--lavender);border-radius:12px;padding:18px;align-self:start}
+.otp-box {background:var(--mint);border-radius:12px;padding:18px;align-self:start}
 .timeline [aria-current] p:first-child {color:var(--color-brand)}
 .posting {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start}
 .photography {grid-area:1/2}
@@ -29,15 +29,15 @@
 .profile-grid>div {grid-column:2}
 .market .tools label:first-child {flex:1.6 1 205px}
 .market .tools label {flex:1 1 124px}
-.market .sheet {border-top:3px solid var(--violet)}
+.market .sheet {border-top:3px solid var(--sage)}
 .market-list {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:22px}
 .market-list article {background:white;overflow:hidden;border-radius:16px;transition:box-shadow .2s}
-.market-list article:hover {box-shadow:0 5px 20px #20243a0e}
+.market-list article:hover {box-shadow:0 5px 20px #26372D0e}
 .expiry {position:absolute;top:14px;left:14px;background:white;border-radius:7px;padding:7px 11px;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
 .urgent {background:#FFF2C9;color:#694F0E;box-shadow:inset 3px 0 var(--warning)}
 .category {color:var(--slate);font-size:13px}
 .reasons {display:flex;gap:6px;flex-wrap:wrap}
-.reasons span {font-size:12px;background:var(--ice);padding:4px 8px;border-radius:6px}
+.reasons span {font-size:12px;background:var(--meadow);padding:4px 8px;border-radius:6px}
 .pickup-list,.transfer-list {display:grid;gap:22px}
 .pickup {background:white;border-radius:16px}
 .pickup-heading {display:flex;gap:14px;align-items:center;padding:18px 24px;border-bottom:1px solid var(--color-line)}
@@ -45,14 +45,14 @@
 .pickup-content>div {padding:24px;display:grid;grid-template-columns:1fr 1.4fr;gap:6px 32px;align-items:start}
 .pickup-content>div>* {grid-column:1;min-width:0}
 .pickup-content>div>.pickup-actions {grid-column:2;grid-row:1/span 9;background:var(--color-paper);border-radius:12px;padding:20px}
-.transfer-page>.sheet {background:var(--ice)}
+.transfer-page>.sheet {background:var(--meadow)}
 .transfer-list>div {padding:20px;border:none;border-radius:12px}
 .transfer-list {margin-top:15px;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
 .operations .metrics {border-radius:0;padding-inline:0;background:none}
 .operations .sheet {border-radius:8px;border:1px solid var(--color-line)}
 .operations .filters {background:var(--mist);border:0;padding:5px;border-radius:10px}
 .operations .filters button {border:0;border-radius:7px}
-.operations .filters [aria-pressed=true] {background:white;box-shadow:0 1px 4px #2427480d}
+.operations .filters [aria-pressed=true] {background:white;box-shadow:0 1px 4px #26372D0d}
 .record-grid {display:grid;grid-template-columns:2fr 2fr 1fr 120px;gap:14px;border-bottom:1px solid var(--color-line);padding:17px 9px;font-size:14px;align-items:start}
 .record-head {font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--slate);background:var(--color-paper);margin-top:22px}
 .record-grid .status-chip {justify-self:start}
@@ -60,7 +60,7 @@
 .network-grid>div {border:0}
 .network-grid>div>svg {color:var(--color-brand)}
 .network-grid>div>span.block {font:800 25px var(--font-sans);color:var(--color-ink)}
-.trends .metrics {background:var(--ice)}
+.trends .metrics {background:var(--meadow)}
 .trends .sheet>div[aria-label] {background:repeating-linear-gradient(to top,transparent 0 54px,var(--mist) 54px 55px)}
 .trends button[aria-pressed=true] {color:var(--color-brand);font-weight:800}
 @media(max-width:900px),(min-width:1081px) and (max-width:1250px){

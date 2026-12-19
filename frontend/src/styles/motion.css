@@ -1,0 +1,77 @@
+﻿/* Keep controls operable throughout transitions. Use individual transform
+   properties so entrance motion composes with existing positioning. */
+@keyframes arrive {from {opacity:0;translate:0 9px}}
+@keyframes fade-in {from {opacity:0}}
+@keyframes focus-in {from {opacity:0;scale:.975}}
+@keyframes photo-in {from {opacity:0;scale:.97;translate:0 12px}}
+@keyframes grow-up {from {scale:1 0}}
+@keyframes grow-across {from {scale:0 1}}
+@keyframes pulse-soft {to {opacity:.55}}
+@keyframes busy-sweep {from {translate:-110% 0} to {translate:310% 0}}
+@keyframes trace {from {stroke-dashoffset:44}}
+@keyframes reveal {from {opacity:.25;translate:0 16px} to {opacity:1;translate:0 0}}
+
+.application-progress {height:7px;overflow:hidden;border-radius:8px;background:var(--mint)}
+.application-progress span {display:block;height:100%;background:var(--sage);transform-origin:left;border-radius:inherit}
+#step-description span {display:block}
+
+@media screen and (prefers-reduced-motion:no-preference) {
+  html {scroll-behavior:smooth}
+  .hero>div>*,.auth-panel,.pending,.desk main {animation:arrive .32s ease-out backwards}
+  .hero>div>:nth-child(2) {animation-delay:55ms}
+  .hero>div>:nth-child(3) {animation-delay:100ms}
+  .hero .actions {animation-delay:145ms}
+  .hero figure {animation:photo-in .48s cubic-bezier(.2,.75,.25,1) 75ms backwards}
+  .hero figcaption {animation:arrive .3s ease-out .24s backwards}
+  #step-description span,.steps [aria-pressed=true] svg {animation:arrive .23s ease-out}
+  @supports (animation-timeline:view()) {
+    .landing :is(#about,.band,.story,.partners,.trust,.closing):not(:focus-within) {
+      animation:reveal linear backwards;
+      animation-timeline:view();
+      animation-range:entry 0% entry 24%;
+    }
+  }
+
+  .rail nav a.active svg,.filters [aria-pressed=true],.status-chip,.pending img,
+  .empty .parcel,.timeline [aria-current] span:last-of-type {animation:focus-in .24s ease-out}
+  .empty .parcel path {animation:trace .65s ease-out}
+  .metrics>div,.donation,.review,.sheet,.market-list article,.pickup,
+  .transfer-list>*,.posting>*,.operations .sheet>.grid,.expanded label,
+  .timeline [aria-current] p:last-child,.pending form {animation:arrive .26s ease-out backwards}
+  :is(.metrics>div,.market-list article,.donation,.review,.pickup,.transfer-list>*,.posting>*):nth-child(2) {animation-delay:40ms}
+  :is(.metrics>div,.market-list article,.donation,.review,.pickup,.transfer-list>*):nth-child(3) {animation-delay:75ms}
+  :is(.metrics>div,.market-list article,.donation,.review,.pickup,.transfer-list>*):nth-child(4) {animation-delay:105ms}
+  .trend-bar {transform-origin:bottom;animation:grow-up .4s cubic-bezier(.2,.75,.25,1)}
+  .timeline .progress-line.bg-brand {transform-origin:top;animation:grow-up .3s ease-out}
+  .application-progress span {animation:grow-across .35s ease-out;transition:transform .18s ease-out}
+  .expiry {transition:background-color .35s,color .35s,box-shadow .35s}
+
+  dialog[open] {animation:focus-in .2s ease-out}
+  dialog[open]::backdrop {animation:fade-in .18s ease-out}
+  details[open]>:not(summary),[role=alert],.notice,.pending [role=status],.review form {animation:arrive .21s ease-out}
+  .loading-bar,.skeleton {animation:pulse-soft 1.1s ease-in-out infinite alternate}
+  button[aria-busy=true],.auth-panel form[aria-busy=true] button {
+    position:relative;overflow:hidden;
+  }
+  button[aria-busy=true]::after,.auth-panel form[aria-busy=true] button::after {
+    content:"";position:absolute;bottom:0;left:0;width:35%;height:3px;
+    background:var(--mint);animation:busy-sweep 1s ease-in-out infinite;
+  }
+  button:enabled:active,.action:active {transform:scale(.98)}
+  @media (hover:hover) {
+    .rail nav a:hover {transform:translateX(3px)}
+    .action:hover,.action-btn:enabled:hover,.auth-panel button:enabled:hover {transform:translateY(-2px)}
+    .market-list article,.review,.donation,.pickup,.partners article {
+      transition:background-color .2s,border-color .2s,box-shadow .2s,translate .2s;
+    }
+    .market-list article:hover,.partners article:hover {translate:0 -3px}
+    .donation:hover,.review:hover {background:var(--meadow)}
+    .pickup:hover {box-shadow:0 4px 16px #26372D0e}
+    .hero figcaption svg,.partners svg,.action-btn svg,.action svg {transition:translate .2s}
+    .hero figcaption:hover svg,.partners article:hover svg {translate:0 -3px}
+    .action-btn:hover svg:last-child,.action:hover svg:last-child {translate:2px 0}
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after,dialog::backdrop {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

@@ -18,14 +18,14 @@
   <path fill="#9CA0F6" d="M110 236L285 190L510 223L351 298Z"/>
   <g transform="translate(202 290) rotate(-27)">
    <rect y="-226" width="80" height="258" rx="40" fill="#F4D886"/>
-   <path d="M42-219Q70-207 68-178V-5H79V-186Q77-216 42-219" fill="#E9C66B" stroke="none"/>
+   <path d="M42-219Q70-207 68-178V-5H79V-186Q77-216 42-219" fill="#D5AE63" stroke="none"/>
    <path d="M10-155Q36-195 65-184Q36-161 10-155ZM10-107Q36-147 65-136Q36-113 10-107ZM10-58Q36-98 65-87Q36-64 10-58Z" fill="#FFFAE2"/>
   </g>
   <g transform="translate(340 225) rotate(12)">
    <path d="M0 0V-120L23-162H95L115-120V0Z" fill="#fff"/>
-   <path d="M0-120H115V0H0Z" fill="#DCEBFA"/>
+   <path d="M0-120H115V0H0Z" fill="#EAF3E8"/>
    <path d="M81-120L95-162L115-120V0H81Z" fill="#A3BDEB"/>
-   <path d="M23-162V-178H95V-162Z" fill="#E9E8FF"/>
+   <path d="M23-162V-178H95V-162Z" fill="#DCEBDD"/>
    <path d="M41-98Q4-54 41-51Q78-54 41-98Z" fill="#777BEA"/>
   </g>
   <use href="#leaf" transform="translate(285 211) rotate(-29) scale(1.15)" color="#64BAA6"/>
@@ -37,7 +37,7 @@
   <use href="#leaf" transform="translate(185 268) rotate(-63) scale(.78)" color="#8ED8C5"/>
   <path d="M110 236L350 271L510 223L492 394L340 451L132 411Z" fill="#A6A9FA"/>
   <path d="M350 271L510 223L492 394L340 451Z" fill="#7479E7"/>
-  <path d="M110 236L350 271L304 328L58 282Z" fill="#E9E8FF"/>
+  <path d="M110 236L350 271L304 328L58 282Z" fill="#DCEBDD"/>
   <path d="M350 271L510 223L561 266L398 325Z" fill="#CBCDFE"/>
   <path d="M402 362L452 345" stroke-width="10"/>
   <g transform="translate(235 376) rotate(10)">

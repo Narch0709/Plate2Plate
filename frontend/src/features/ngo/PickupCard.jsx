@@ -73,7 +73,7 @@ export default function PickupCard({ claim, onChange }) {
           </div>
 
           {error && (
-            <p role="alert" className="mt-3 rounded border-l-4 border-danger bg-[#fff0f2] px-3 py-2 text-xs text-danger">
+            <p role="alert" className="mt-3 rounded border-l-4 border-danger bg-blush px-3 py-2 text-xs text-danger">
               {error}
             </p>
           )}
@@ -153,8 +153,8 @@ export default function PickupCard({ claim, onChange }) {
             )}
 
             {l.status === "picked_up" && (
-              <div className="rounded-md bg-[#e5f5f2] border border-[#b7ded4] p-3.5 space-y-2">
-                <span className="text-xs font-bold text-[#206857]">
+              <div className="rounded-md bg-meadow border border-sage p-3.5 space-y-2">
+                <span className="text-xs font-bold text-brand-dark">
                   <Icon glyph={Check} /> Food collected! In transit to shelter.
                 </span>
                 <p className="text-[11px] text-muted">

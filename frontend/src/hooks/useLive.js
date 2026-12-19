@@ -7,10 +7,10 @@ let socket, timer;
 const publish = event => listeners.forEach(listener => listener.current(event));
 
 function connect() {
-  const ws = new WebSocket(url + "/ws?token=" + encodeURIComponent(getToken()));
+  const ws = new WebSocket(url + "/ws");
   socket = ws;
   ws.onopen = () => {
-    if (ws === socket) publish({ type: "connected" });
+    if (ws === socket) { ws.send(getToken()); publish({ type: "connected" }); }
   };
   ws.onmessage = ({ data }) => {
     if (ws !== socket) return;

@@ -10,7 +10,7 @@ from security import decode_access_token
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 
-def get_current_user(
+def authenticated(
     token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)
 ) -> User:
     error = HTTPException(
@@ -24,8 +24,14 @@ def get_current_user(
     except (InvalidTokenError, KeyError, ValueError):
         raise error
     user = db.get(User, user_id)
-    if user is None:
+    if user is None or user.disabled or user.session_version != payload.get("v"):
         raise error
+    return user
+
+
+def get_current_user(user: User = Depends(authenticated)) -> User:
+    if user.role in ("ngo", "donor") and not user.is_verified:
+        raise HTTPException(403, "Approval required")
     return user
 
 

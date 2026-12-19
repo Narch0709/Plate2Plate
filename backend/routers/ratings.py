@@ -70,7 +70,7 @@ def create_rating(
 def user_trust_score(user_id: int, db: Session = Depends(get_db)):
     """Calculate trust score, average rating and recent reviews for a donor or NGO."""
     user = db.get(User, user_id)
-    if not user:
+    if not user or user.role == "admin" or not user.is_verified or user.disabled:
         raise HTTPException(status_code=404, detail="User not found")
 
     ratings = db.scalars(

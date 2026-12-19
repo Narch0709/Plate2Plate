@@ -27,7 +27,7 @@ export default function RescueSteps() {
           </li>
         ))}
       </ol>
-      <p id="step-description" aria-live="polite">{steps[selected][2]}</p>
+      <p id="step-description" aria-live="polite"><span key={selected}>{steps[selected][2]}</span></p>
     </section>
   );
 }

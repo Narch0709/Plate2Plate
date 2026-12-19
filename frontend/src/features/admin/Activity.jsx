@@ -9,7 +9,7 @@ export default function Activity() {
   useLive(msg=>{ if (!pages.length && msg.type!=="location") reload(); });
   if (error) return <button onClick={reload}>{error}. Retry</button>;
   if (!data) return <p role="status">Loading activity...</p>;
-  const rows = data.filter(e=>!exceptions || ["expired","cancelled","rejected"].includes(e.status));
+  const rows = data.filter(e=>!exceptions || ["expired","cancelled","REJECTED"].includes(e.status));
   return <section className="sheet space-y-4">
     <div className="tools">
       <label><input type="checkbox" checked={exceptions} onChange={e=>filter(e.target.checked)}/> Cancellations, expiries and rejections on this page</label>
@@ -18,7 +18,7 @@ export default function Activity() {
     {rows.map(event=><div key={event.id} className="grid gap-2 sm:grid-cols-4 border-t border-line py-3 text-sm">
       <time>{new Date(event.created_at).toLocaleString()}</time>
       <span className="capitalize">{event.entity_type} #{event.entity_id}</span>
-      <strong>{event.status.replaceAll("_"," ")}</strong>
+      <strong>{event.status.replaceAll("_"," ")}</strong>{event.note && <p>{event.note}</p>}
       <span>{event.actor || (event.actor_id ? "User "+event.actor_id : "System")}</span>
     </div>)}
     {!rows.length && <p>No matching events on this page.</p>}

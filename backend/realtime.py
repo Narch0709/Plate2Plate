@@ -1,4 +1,18 @@
 import asyncio
+import time
+
+from database import SessionLocal
+from models import User
+
+
+def active_session(uid, role, version, expires):
+    if time.time() >= expires:
+        return False
+    with SessionLocal() as db:
+        user = db.get(User, uid)
+        return (user and not user.disabled and user.session_version == version
+                and user.role == role and (role == "admin" or user.is_verified))
+
 
 from fastapi import WebSocket
 from sqlalchemy import event
@@ -13,7 +27,6 @@ class ConnectionManager:
         self.loop: asyncio.AbstractEventLoop | None = None
 
     async def connect(self, ws: WebSocket, user_id: int, role: str):
-        await ws.accept()
         self.active.append((user_id, role, ws))
 
     def disconnect(self, ws: WebSocket):
@@ -23,6 +36,10 @@ class ConnectionManager:
         for user_id, role, ws in list(self.active):
             if user_id in user_ids or role in roles:
                 try:
+                    if not await asyncio.to_thread(active_session, user_id, role, ws.state.version, ws.state.expires):
+                        self.disconnect(ws)
+                        await ws.close(code=1008)
+                        continue
                     await ws.send_json(message)
                 except Exception:
                     self.disconnect(ws)

@@ -71,7 +71,7 @@ export default function LiveMap({ pickup, driver, onPick, height = 220 }) {
     if (!driverMarker.current) {
       driverMarker.current = L.marker(pos, markerOptions(vehicle, "Volunteer location", "bg-brand")).addTo(m);
       route.current = L.polyline([pos, dest], {
-        color: "#6C70E8",
+        color: "#527A60",
         weight: 2,
         dashArray: "4 6",
       }).addTo(m);

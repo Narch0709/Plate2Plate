@@ -1,6 +1,6 @@
 import FoodCategory from "../../components/FoodCategory";
 import Empty from "../../components/Empty";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, SlidersHorizontal, Clock, MapPin, Search, Soup, Utensils } from "lucide-react";
 import { api } from "../../api";
@@ -27,6 +27,18 @@ export default function Available() {
   useLive(msg => { if (["connected","listing_status"].includes(msg.type)) reload(); });
   const capacity = filters.capacity ?? profile?.capacity ?? "";
   const results = findDonations(items || [], profile, {...filters,capacity}, now);
+  // Only animate changes to membership or order, never the countdown ticks.
+  const resultOrder = results.map(item=>item.id).join(",");
+  const grid = useRef(null);
+  useLayoutEffect(()=>{
+    if (!grid.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const motion = grid.current.animate(
+      [{opacity:0.78, translate:"0 4px"}, {opacity:1, translate:"0 0"}],
+      {duration:180, easing:"ease-out"}
+    );
+    return ()=>motion.cancel();
+  }, [resultOrder]);
+
   const field = key => ({value:filters[key], onChange:e=>change({...filters,[key]:e.target.value}), className:"control"});
 
   async function claim(id) {
@@ -72,7 +84,7 @@ export default function Available() {
     {!items && !error && <div className="skeleton" role="status">Checking available donations...</div>}
     {items && <p role="status"><Icon glyph={Soup}/> {results.length} {results.length === 1 ? "donation" : "donations"} available</p>}
     {items && !results.length && <Empty title="No matching donations">Try a wider radius or clear your filters. New listings appear here automatically.</Empty>}
-    <div className="market-list">
+    <div ref={grid} className="market-list">
       {results.map(l=><article key={l.id} className="flex flex-col">
         <div className="relative">
           <FoodPhoto item={l} className="w-full h-44 object-cover" />
@@ -88,7 +100,7 @@ export default function Available() {
           <p className="reasons">{l.reasons.map(reason=><span key={reason}>{reason}</span>)}</p>
           {l.late && <strong className="text-danger">Travel may exceed the pickup window.</strong>}
           <FoodDetails item={l}/>
-          <button className="action-btn mt-auto" disabled={busy!=null} onClick={()=>claim(l.id)}>
+          <button className="action-btn mt-auto" aria-busy={busy===l.id} disabled={busy!=null} onClick={()=>claim(l.id)}>
             {busy===l.id ? "Claiming..." : "Claim food"} <Icon glyph={ArrowRight}/>
           </button>
         </div>

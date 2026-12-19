@@ -1,17 +1,20 @@
 import asyncio
+import logging
 import os
-import secrets
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from jwt import InvalidTokenError
 from sqlalchemy import select
+from sqlalchemy.exc import DBAPIError, TimeoutError as PoolTimeout
 from sqlalchemy.orm import Session
 
 from database import SessionLocal, get_db
-from deps import get_current_user, require_role
+from routers import review
+from deps import authenticated
 from models import User
 from realtime import manager
 from routers import workspace, admin, ai, claims, impact, listings, ratings, transfers
@@ -27,7 +30,7 @@ async def auto_expiry_worker():
             with SessionLocal() as db:
                 run_expiry_sweep(db)
         except Exception as e:
-            print("Background expiry error:", e)
+            logging.getLogger(__name__).error("Background expiry failed (%s)", type(e).__name__)
         await asyncio.sleep(60)
 
 
@@ -39,12 +42,14 @@ async def lifespan(app: FastAPI):
     expiry_task.cancel()
 
 
-app = FastAPI(
+app = FastAPI(openapi_url=None,
     title="Plate2Plate API",
     description="Real-time surplus food redistribution platform connecting hospitality donors and verified NGOs.",
     version="2.0.0",
     lifespan=lifespan,
 )
+
+app.include_router(review.router)
 
 # Dynamic CORS setup for production (Vercel, Render) and local dev
 allowed_env = os.getenv("ALLOWED_ORIGINS", "")
@@ -59,11 +64,26 @@ origins.extend([
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Handle database failures inside CORS so clients can read the error response.
+@app.exception_handler(DBAPIError)
+@app.exception_handler(PoolTimeout)
+async def database_error(request, exc):
+    # SQLAlchemy exception strings can include submitted values and document data.
+    logging.getLogger(__name__).error(
+        "Database request failed (%s, SQLSTATE %s). Check connectivity and Alembic revision.",
+        type(exc).__name__, getattr(getattr(exc, "orig", None), "sqlstate", None),
+    )
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "The database is temporarily unavailable. Please try again later."},
+        headers={"Cache-Control": "no-store"},
+    )
+
 
 # Route registration
 app.include_router(workspace.router)
@@ -95,6 +115,8 @@ def home():
 
 @app.post("/auth/register", response_model=UserOut, status_code=201)
 def register(data: UserCreate, db: Session = Depends(get_db)):
+    if not review.registration_open(db):
+        raise HTTPException(403, "New registrations are paused")
     email = data.email.lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status_code=400, detail="Email already registered")
@@ -108,7 +130,7 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
         address=data.address,
         latitude=data.latitude,
         longitude=data.longitude,
-        is_verified=(data.role == "donor"),  # NGOs wait for admin approval
+        is_verified=False,
     )
     db.add(user)
     db.commit()
@@ -119,36 +141,30 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
 @app.post("/auth/login", response_model=Token)
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == form.username.lower()))
-    if not user or not verify_password(form.password, user.password_hash):
+    if not user or user.disabled or not verify_password(form.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Incorrect email or password")
-    return Token(access_token=create_access_token(user.id, user.role))
+    return Token(access_token=create_access_token(user.id, user.role, user.session_version))
 
 
 @app.get("/auth/me", response_model=UserOut)
-def me(user: User = Depends(get_current_user)):
+def me(user: User = Depends(authenticated)):
     return user
 
 
-@app.post("/auth/seed")
-def seed_endpoint(x_seed_token: str | None = Header(default=None)):
-    """Seeds or refreshes realistic demo data. Needs the SEED_TOKEN env var and a matching X-Seed-Token header."""
-    expected = os.getenv("SEED_TOKEN")
-    if not expected or not x_seed_token or not secrets.compare_digest(x_seed_token.encode(), expected.encode()):
-        raise HTTPException(status_code=404, detail="Not found")
-    from seed_demo import seed_demo_data
-    seed_demo_data()
-    return {"message": "Demo data successfully seeded"}
-
-
 @app.websocket("/ws")
-async def websocket_endpoint(websocket: WebSocket, token: str):
+async def websocket_endpoint(websocket: WebSocket):
+    await websocket.accept()
+    try:
+        token = await asyncio.wait_for(websocket.receive_text(), timeout=8)
+    except (TimeoutError, WebSocketDisconnect):
+        return
     user_id = None
     role = None
     db = SessionLocal()
     try:
         payload = decode_access_token(token)
         user = db.get(User, int(payload["sub"]))
-        if user:
+        if user and not user.disabled and payload.get("v") == user.session_version and (user.role == "admin" or user.is_verified):
             user_id, role = user.id, user.role
     except (InvalidTokenError, KeyError, ValueError):
         pass
@@ -159,6 +175,8 @@ async def websocket_endpoint(websocket: WebSocket, token: str):
         await websocket.close(code=1008)
         return
 
+    websocket.state.version = payload["v"]
+    websocket.state.expires = payload["exp"]
     await manager.connect(websocket, user_id, role)
     try:
         while True:

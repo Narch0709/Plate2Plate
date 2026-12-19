@@ -11,7 +11,8 @@ import PostFood from "./pages/donor/PostFood";
 import Available from "./pages/ngo/Available";
 import Pickups from "./pages/ngo/Pickups";
 import Transfers from "./pages/ngo/Transfers";
-import AdminDashboard from "./pages/admin/AdminDashboard";
+import {lazy,Suspense} from "react";
+const AdminDashboard = lazy(()=>import("./pages/admin/AdminDashboard"));
 import Impact from "./pages/Impact";
 
 function Protected({ roles }) {
@@ -19,7 +20,7 @@ function Protected({ roles }) {
   if (loading) return <p className="p-6 text-sm text-muted">Loading…</p>;
   if (!user) return <Navigate to="/login" replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
-  if (user.role === "ngo" && user.is_verified === false) return <PendingApproval />;
+  if (user.role !== "admin" && user.is_verified === false) return <PendingApproval />;
   return <Outlet />;
 }
 
@@ -44,7 +45,7 @@ export default function App() {
                 <Route path="/ngo/transfers" element={<Transfers />} />
               </Route>
               <Route element={<Protected roles={["admin"]} />}>
-                <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/admin" element={<Suspense fallback={<p role="status">Loading operations...</p>}><AdminDashboard /></Suspense>} />
               </Route>
             </Route>
           </Route>

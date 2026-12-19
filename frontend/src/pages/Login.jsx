@@ -62,7 +62,7 @@ export default function Login() {
       </aside>
       <section className="auth-panel">
         <Link className="inline-flex items-center gap-2 font-semibold text-sm" to="/"><Icon glyph={ArrowLeft} /> Back to Plate2Plate</Link>
-        <h1 className="mt-8 text-4xl font-semibold">{joining ? "Create your account" : "Welcome back"}</h1>
+        <h1 className="mt-8 text-4xl font-semibold">{joining ? "Step 1 of 2 - Create account" : "Welcome back"}</h1>
         <p className="mt-2 text-muted">{joining ? "Already registered?" : "New to Plate2Plate?"}{" "}
           <Link className="font-semibold underline text-brand" onClick={() => setError("")} to={joining ? "/login" : "/login?role=donor"}>
             {joining ? "Log in" : "Create an account"}
@@ -75,7 +75,7 @@ export default function Login() {
                 <legend className="mb-2 text-sm font-semibold">Account type</legend>
                 <div className="grid grid-cols-2 gap-3">
                   {roles.map(([value, title, glyph]) => (
-                    <label key={value} className="flex items-center gap-2 cursor-pointer rounded-md border border-line p-3 text-sm font-semibold has-checked:border-brand has-checked:bg-lavender focus-within:ring-2">
+                    <label key={value} className="flex items-center gap-2 cursor-pointer rounded-md border border-line p-3 text-sm font-semibold has-checked:border-brand has-checked:bg-mint focus-within:ring-2">
                       <input type="radio" className="sr-only" name="role" value={value} checked={value === role}
                         onChange={() => { setParams({ role: value }, { replace: true }); setError(""); }} />
                       <Icon glyph={glyph} />{title}
@@ -83,7 +83,7 @@ export default function Login() {
                   ))}
                 </div>
               </fieldset>
-              {role === "ngo" && <p className="text-sm"><Icon glyph={ShieldCheck} /> An administrator must approve your NGO before you can claim food.</p>}
+              {joining && <p className="text-sm"><Icon glyph={ShieldCheck} /> An administrator must approve your documents before portal access.</p>}
               <Field name="name" label="Full name" autoComplete="name" required minLength={2} maxLength={100} />
               <Field name="organisation" label={role === "ngo" ? "NGO name" : "Organisation (optional)"} autoComplete="organization" required={role === "ngo"} />
             </>}
@@ -100,7 +100,7 @@ export default function Login() {
           <label className="block mt-8 text-sm">Local demo account
             <select className="block mt-2 w-full border border-line p-2" value="" onChange={e => setEmail(e.target.value)}>
               <option disabled value="">Choose an email and enter the demo password</option>
-              {["donor", "ngo", "admin", "hope", "newngo"].map(name => <option key={name}>{name}@demo.com</option>)}
+              {["donor", "ngo", "hope", "newngo"].map(name => <option key={name}>{name}@demo.com</option>)}
             </select>
           </label>
         )}

@@ -7,7 +7,7 @@
 .landing a:not(.action):hover {color:var(--color-brand)}
 .landing .action {padding:15px 23px;gap:11px;justify-content:center;border-radius:11px;font-weight:750;font-size:15px}
 .landing .primary {background:var(--color-brand);color:white}
-.landing .alternate {box-shadow:inset 0 0 0 1px #ccd0e0;background:white}
+.landing .alternate {box-shadow:inset 0 0 0 1px #DFE8DE;background:white}
 .landing .action:hover {background:var(--color-ink);color:white;box-shadow:none}
 .landing .mast .action {padding:11px 17px;font-size:14px}
 
@@ -39,18 +39,18 @@
   background:white;
   font-weight:750;
   font-size:14px;
-  box-shadow:0 6px 24px #20243a17;
+  box-shadow:0 6px 24px #26372D17;
 }
-.hero figcaption span {display:grid;place-items:center;background:var(--lavender);color:var(--color-brand);width:40px;height:40px;border-radius:10px}
+.hero figcaption span {display:grid;place-items:center;background:var(--mint);color:var(--color-brand);width:40px;height:40px;border-radius:10px}
 .hero figcaption a:hover {transform:translateY(-2px)}
 .eyebrow {color:var(--color-brand);font-size:12px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;display:flex;align-items:center;gap:10px}
-.hero .eyebrow::before {content:"";width:30px;height:2px;background:var(--violet)}
+.hero .eyebrow::before {content:"";width:30px;height:2px;background:var(--sage)}
 .hero h1 {font-size:clamp(54px,6.05vw,86px);font-weight:800;line-height:1.055;letter-spacing:-.065em;margin:23px 0}
-.hero em {color:var(--violet);font-style:normal}
+.hero em {color:var(--sage);font-style:normal}
 .landing .intro,.story p,.trust details p,.partners p {color:var(--slate);line-height:1.75;max-width:48ch}
 .hero .intro {font-size:clamp(16px,1.35vw,19px);max-width:42ch;margin-bottom:30px;line-height:1.62}
 .landing .actions {gap:14px;flex-wrap:wrap}
-.band {background:#f2f3fc;padding:32px 0}
+.band {background:#EAF3E8;padding:32px 0}
 .band-head,.band details {font-size:13px;color:var(--slate)}
 .band dl {display:grid;grid-template-columns:repeat(4,1fr);margin:24px 0}
 .band dl div {display:flex;flex-direction:column-reverse;gap:6px;border-left:1px solid var(--color-line);padding-left:3vw}
@@ -65,14 +65,14 @@
 .steps {display:grid;grid-template-columns:repeat(4,1fr);margin-top:42px}
 .steps button {display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--color-line);width:100%;padding:20px 8px;font-weight:700}
 .steps button span {font-size:12px;color:var(--slate)}
-.steps button[aria-pressed=true] {border-color:var(--violet);color:var(--color-brand)}
+.steps button[aria-pressed=true] {border-color:var(--sage);color:var(--color-brand)}
 .steps button:hover {background:var(--color-paper)}
 #step-description {padding:26px;background:var(--color-paper);line-height:1.7}
 .landing .join.wrap {padding-top:0}
 .partners {gap:20px;margin-top:32px;align-items:stretch}
 .partners article {border-radius:20px}
-.partners article {padding:clamp(24px,4vw,56px);display:flex;align-items:start;flex-direction:column;gap:18px;background:var(--lavender)}
-.partners article+article {background:var(--ice)}
+.partners article {padding:clamp(24px,4vw,56px);display:flex;align-items:start;flex-direction:column;gap:18px;background:var(--mint)}
+.partners article+article {background:var(--meadow)}
 .partners h3 {font-size:26px;letter-spacing:-.035em;font-weight:800}
 .partners p {flex:1}
 .partners .action {background:white;color:var(--color-ink)}
@@ -82,7 +82,7 @@
 .trust details[open] summary {color:var(--color-brand)}
 .trust summary svg {margin:0 8px;color:var(--color-brand)}
 .trust details p {margin-top:14px}
-.closing {background:var(--lavender);padding:44px max(5.5%,calc(50% - 590px));grid-template-columns:1fr auto}
+.closing {background:var(--mint);padding:44px max(5.5%,calc(50% - 590px));grid-template-columns:1fr auto}
 .landing footer {padding:20px 0}
 @media(max-width:950px){
  .mast nav {gap:16px}
@@ -114,9 +114,3 @@
  .closing .action {justify-self:start}
 }
 @media(max-width:360px){.landing .mast .action {display:none}.hero .action {width:100%}}
-@media(prefers-reduced-motion:no-preference){
- .hero {animation:enter .38s ease-out}
- @supports(animation-timeline:view()){
-  .landing :is(.story,.partners,.trust,.closing){animation:enter linear both;animation-timeline:view();animation-range:entry 0% entry 22%}
- }
-}

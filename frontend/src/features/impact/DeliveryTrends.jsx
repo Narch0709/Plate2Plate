@@ -43,7 +43,7 @@ export default function DeliveryTrends({role}) {
             {periods.map(p=><button key={p.key} aria-pressed={p===current} onClick={()=>pick(p.key)} onFocus={()=>pick(p.key)}
               className="group flex flex-col justify-end items-center min-w-20 grow h-56 text-sm">
               <span>{p[metric]}</span>
-              <span className="block w-2/3 max-w-16 rounded-t-md bg-[#B6BAF7] group-aria-pressed:bg-brand motion-safe:transition-all" style={{height:Math.max(2,158*p[metric]/max)}}/>
+              <span className="trend-bar block w-2/3 max-w-16 rounded-t-md bg-sage group-aria-pressed:bg-brand motion-safe:transition-all" style={{height:Math.max(2,158*p[metric]/max)}}/>
               <span className="py-2">{p.key}</span>
             </button>)}
           </div>

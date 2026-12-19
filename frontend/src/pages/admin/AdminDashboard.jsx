@@ -1,8 +1,10 @@
-import Empty from "../../components/Empty";
-import Confirm from "../../components/Confirm";
+import Counter from "../../components/Counter";
+import Review from "../../features/admin/Review";
+
+
 import Notice from "../../components/Notice";
 import { useState } from "react";
-import { Activity as Pulse, ClipboardList, Handshake, Leaf, ShieldCheck, Soup, Timer, Users, X } from "lucide-react";
+import { Activity as Pulse, ClipboardList, Handshake, Leaf, ShieldCheck, Soup, Timer, Users } from "lucide-react";
 import { api } from "../../api";
 import Icon from "../../components/Icon";
 import StatusChip from "../../components/StatusChip";
@@ -12,7 +14,7 @@ import useResource from "../../hooks/useResource";
 import Directory from "../../features/admin/Directory";
 import Activity from "../../features/admin/Activity";
 
-const tabs = {Approvals:ShieldCheck, Donations:ClipboardList, Transfers:Handshake, Accounts:Users, Activity:Pulse};
+const tabs = {Approvals:ShieldCheck, Donations:ClipboardList, Transfers:Handshake, Accounts:Users, Activity:Pulse, Settings:ShieldCheck};
 
 function Records({tab, people}) {
   const listings = tab==="Donations";
@@ -47,14 +49,14 @@ function Records({tab, people}) {
 }
 
 export default function AdminDashboard() {
-  const [reject, setReject] = useState(null);
+
   const [tab, select] = useState("Approvals");
   const [notice, notify] = useState("");
   const [busy, pending] = useState(false);
   const stats = useResource("/admin/stats");
   const users = useResource("/admin/users");
   const contacts = useResource("/admin/contacts");
-  const requests = useResource("/admin/ngos/pending");
+  const requests = useResource("/admin/applications");
   const sources = [stats, users, contacts, requests];
   const reload = () => sources.forEach(s=>s.reload());
   useLive(msg=>{ if (["connected","listing_status","transfer_status"].includes(msg.type)) stats.reload(); });
@@ -63,7 +65,7 @@ export default function AdminDashboard() {
     pending(true);
     try {
       const result = await api("/admin/"+path, {method:"POST"});
-      notify(path==="expire-check" ? result.expired_count+" listings expired." : "Application reviewed.");
+      notify(path==="expire-check" ? result.expired_count+" listings expired." : "Registration settings saved.");
       reload();
     } catch(e) {notify(e.message);} finally {pending(false);}
   }
@@ -80,23 +82,21 @@ export default function AdminDashboard() {
       <button onClick={reload} className="underline">Refresh</button>
       <button className="action-btn" disabled={busy} onClick={()=>action("expire-check")}><Icon glyph={Timer}/> Check expiry</button>
     </header>
-    <dl className="metrics">{[[Soup,"Servings shared",totals.meals_saved],[Leaf,"Est. kg CO2e avoided",totals.co2_prevented_kg],[ClipboardList,"Available listings",totals.available_listings],[ShieldCheck,"Pending reviews",requests.data.length]].map(([icon,label,value])=>
-      <div key={label}><dt><Icon glyph={icon}/> {label}</dt><dd>{value}</dd></div>)}</dl>
+    <dl className="metrics">{[[Soup,"Servings shared",totals.meals_saved],[Leaf,"Est. kg CO2e avoided",totals.co2_prevented_kg],[ClipboardList,"Available listings",totals.available_listings],[ShieldCheck,"Pending reviews",requests.data.filter(r=>["PENDING","UNDER_REVIEW"].includes(r.state)).length]].map(([icon,label,value])=>
+      <div key={label}><dt><Icon glyph={icon}/> {label}</dt><dd><Counter value={value}/></dd></div>)}</dl>
     <p className="assumption">Includes completed transfers. Estimates use 0.4 kg per serving and 1.9 kg CO2e per kg diverted.</p>
     <Notice key={notice}>{notice}</Notice>
-    {reject && <Confirm title="Reject application?" description={"This permanently removes the pending application for "+(reject.org_name || reject.name)+"."} close={()=>setReject(null)} accept={()=>action("ngos/"+reject.id+"/reject")}/>}
+
     <div className="filters">{Object.entries(tabs).map(([name,icon])=>
       <button key={name} aria-pressed={tab===name} onClick={()=>select(name)}><Icon glyph={icon}/> {name}</button>)}</div>
+    {tab==="Settings" && <section className="sheet space-y-4">
+      <h2>Public registration</h2>
+      <p>Registration is {totals.registration_open?"open":"paused"}. Existing applicants can still sign in and submit corrections.</p>
+      <button disabled={busy} className="action-btn" onClick={()=>action("registration/"+(totals.registration_open?"paused":"open"))}>{totals.registration_open?"Pause registration":"Open registration"}</button>
+    </section>}
     {tab==="Accounts" && <Directory people={people} reload={reload}/>}
     {tab==="Activity" && <Activity/>}
     {["Donations","Transfers"].includes(tab) && <Records key={tab} tab={tab} people={people}/>}
-    {tab==="Approvals" && <section className="sheet">
-      {!requests.data.length && <Empty title="All caught up">No NGO applications are waiting for review.</Empty>}
-      {requests.data.map(u=><div key={u.id} className="tools border-b border-line py-4">
-        <div className="grow"><strong>{u.org_name || u.name}</strong><p>{u.name} / {u.email}</p><p>{byId.get(u.id)?.address} {byId.get(u.id)?.phone}</p></div>
-        <button disabled={busy} className="action-btn" onClick={()=>action("ngos/"+u.id+"/approve")}><Icon glyph={ShieldCheck}/> Approve</button>
-        <button disabled={busy} className="text-danger p-2" onClick={()=>setReject(u)}><Icon glyph={X}/> Reject</button>
-      </div>)}
-    </section>}
+    {tab==="Approvals" && <Review rows={requests.data} reload={reload}/>}
   </div>;
 }

@@ -4,8 +4,8 @@
   "description": "Real-time surplus food redistribution connecting hospitality donors with verified NGOs.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F8F9FC",
-  "theme_color": "#6C70E8",
+  "background_color": "#F7FAF6",
+  "theme_color": "#527A60",
   "orientation": "portrait-primary",
   "icons": [
     {

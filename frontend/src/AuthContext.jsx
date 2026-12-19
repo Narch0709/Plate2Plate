@@ -15,6 +15,12 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    const end = () => setUser(null);
+    window.addEventListener("session-ended", end);
+    return () => window.removeEventListener("session-ended", end);
+  }, []);
+
   async function login(email, password) {
     const data = await api("/auth/login", { method: "POST", form: { username: email, password } });
     setToken(data.access_token);
@@ -29,6 +35,7 @@ export function AuthProvider({ children }) {
   }
 
   function logout() {
+    api("/auth/logout",{method:"POST"}).catch(()=>{});
     clearToken();
     setUser(null);
   }
